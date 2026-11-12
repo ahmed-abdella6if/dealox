@@ -245,12 +245,12 @@ const en = {
     login: {
       title: 'Sign in to dealox',
       sub: 'Admin dashboard',
-      email: 'Email',
+      email: 'Username or email',
       password: 'Password',
       submit: 'Sign in',
-      invalid: 'Incorrect email or password.',
+      invalid: 'Incorrect username or password.',
       notAdmin: 'This account does not have admin access.',
-      required: 'Email and password are required.',
+      required: 'Username and password are required.',
     },
     common: {
       add: 'Add',

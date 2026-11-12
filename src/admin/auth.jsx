@@ -3,6 +3,14 @@ import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 
+// Admins may sign in with a short username: "dealoxadmin" → "dealoxadmin@dealox.test".
+// (.test is a reserved domain that can never receive e-mail, so no reset links leak.)
+const USERNAME_DOMAIN = 'dealox.test';
+const toLoginEmail = (value) => {
+  const v = value.trim().toLowerCase();
+  return v.includes('@') ? v : `${v}@${USERNAME_DOMAIN}`;
+};
+
 async function checkAdmin() {
   const { data, error } = await supabase.rpc('is_admin');
   if (error) return false;
@@ -34,7 +42,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signIn = useCallback(async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(email), password });
     if (error) return { error: 'invalid' };
     const isAdmin = await checkAdmin();
     if (!isAdmin) {

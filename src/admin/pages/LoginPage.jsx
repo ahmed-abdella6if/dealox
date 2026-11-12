@@ -59,7 +59,7 @@ export default function LoginPage() {
             <p className="mt-1 text-sm text-ink-400">{t('admin.login.sub')}</p>
             <div className="mt-8 space-y-4">
               <Field label={t('admin.login.email')} htmlFor="email">
-                <input id="email" type="email" autoComplete="username" className="input py-3" value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
+                <input id="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} className="input py-3" value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
               </Field>
               <Field label={t('admin.login.password')} htmlFor="password">
                 <input id="password" type="password" autoComplete="current-password" className="input py-3" value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
