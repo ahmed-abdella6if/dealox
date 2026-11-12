@@ -74,11 +74,68 @@ function validateUrl(raw: unknown): URL | string {
   return u;
 }
 
+/** True for loopback, private, link-local, CGNAT, multicast and other non-public IPv4/IPv6 addresses. */
+function isPrivateIp(ip: string): boolean {
+  const v = ip.toLowerCase();
+  if (v.includes(":")) {
+    if (v === "::" || v === "::1") return true;
+    if (v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe8") || v.startsWith("fe9") || v.startsWith("fea") || v.startsWith("feb")) return true;
+    const mapped = v.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    return mapped ? isPrivateIp(mapped[1]) : false;
+  }
+  const p = v.split(".").map(Number);
+  if (p.length !== 4 || p.some((n) => Number.isNaN(n))) return true;
+  const [a, b] = p;
+  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) ||
+    a >= 224;
+}
+
+/** Resolve the host and refuse names that point at private addresses (DNS-based SSRF). */
+async function assertPublicHost(host: string) {
+  // Deno.resolveDns may be unavailable in some runtimes; hostname checks still apply then.
+  const resolve = (Deno as unknown as { resolveDns?: (h: string, t: string) => Promise<string[]> }).resolveDns;
+  if (!resolve) return;
+  const addrs: string[] = [];
+  for (const type of ["A", "AAAA"]) {
+    try {
+      addrs.push(...await resolve(host, type));
+    } catch { /* no record of this type */ }
+  }
+  if (addrs.some(isPrivateIp)) throw new Error("private_address");
+}
+
+const MAX_REDIRECTS = 5;
+
+/**
+ * fetch() with a timeout that follows redirects manually, re-validating every
+ * hop so a public URL cannot bounce the importer to an internal address.
+ */
 async function timedFetch(url: string, init: RequestInit = {}, timeout = FETCH_TIMEOUT_MS) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
   try {
-    return await fetch(url, { redirect: "follow", ...init, signal: ctrl.signal });
+    let current = url;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const checked = validateUrl(current);
+      if (typeof checked === "string") throw new TypeError(`blocked_url: ${checked}`);
+      try {
+        await assertPublicHost(checked.hostname);
+      } catch {
+        throw new TypeError("blocked_url: private address");
+      }
+      const res = await fetch(checked.toString(), { ...init, redirect: "manual", signal: ctrl.signal });
+      const location = res.headers.get("location");
+      if (res.status >= 300 && res.status < 400 && location) {
+        await res.body?.cancel();
+        current = new URL(location, checked).toString();
+        continue;
+      }
+      // Expose the final URL like redirect:"follow" would (Response.url is read-only).
+      Object.defineProperty(res, "url", { value: checked.toString() });
+      return res;
+    }
+    throw new TypeError("too_many_redirects");
   } finally {
     clearTimeout(timer);
   }

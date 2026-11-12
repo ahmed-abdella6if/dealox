@@ -3,7 +3,7 @@
 All SQL lives in `supabase/migrations/`. Every file is plain PostgreSQL that runs
 as-is in the **Supabase SQL Editor**, and every file is safe to re-run.
 
-> The project `ddvhhnrjdqqelnznsuon` has **already been set up** with all ten files.
+> The project `ddvhhnrjdqqelnznsuon` has **already been set up** with all eleven files.
 > Follow this guide for a new environment (staging, a fresh project, a teammate's copy).
 
 ## Execution order
@@ -20,6 +20,7 @@ as-is in the **Supabase SQL Editor**, and every file is safe to re-run.
 | 8 | `20261111000008_live_products_view.sql` | `live_products` view — the single definition of a live deal used by public listings |
 | 9 | `20261111000009_admin_save_product.sql` | `admin_save_product()` — atomic save of product + images + sizes + colours |
 | 10 | `20261112000010_translation_cache.sql` | Admin-only `translation_cache` table so a product's text is machine-translated only once |
+| 11 | `20261113000011_security_hardening.sql` | Anti-inflation for view/click tracking (hashed, daily-rotating network id + hourly caps), removes unused visitor write privileges, blocks protocol-relative promotion links |
 
 Files 2–9 depend on file 1; 3, 4, 7, 8, 9 depend on 2 (`is_admin()`, triggers). Run them in numeric order.
 

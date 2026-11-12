@@ -457,6 +457,10 @@ const en = {
       confirmReplace: 'Replace the Arabic text you edited with a new translation?',
     },
     capture: {
+      confirmTitle: 'Use product data captured from {host}?',
+      confirmText: 'Only continue if you just clicked the “dealox Import” button on that product page yourself. Other websites can open this page with fake data.',
+      confirmUse: 'Yes, read this product',
+      confirmDiscard: 'Discard',
       blockedTitle: '{host} blocks automated imports',
       optionsTitle: 'Other ways to add this product',
       browserTab: 'Capture from your browser',

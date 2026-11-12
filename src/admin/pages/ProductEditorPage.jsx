@@ -105,6 +105,8 @@ export default function ProductEditorPage() {
   const [importUrl, setImportUrl] = useState('');
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
+  // Data handed over by the bookmark button waits here until the admin confirms it.
+  const [pendingCapture, setPendingCapture] = useState(null);
 
   const [brandModal, setBrandModal] = useState(null); // { initial }
   const [categoryModal, setCategoryModal] = useState(false);
@@ -264,11 +266,18 @@ export default function ProductEditorPage() {
     if (isEdit) return;
     const captured = readCaptureFromHash();
     if (!captured) return;
+    // Never process automatically: any website could open this page with crafted data.
     setMode('import');
-    setImportUrl(captured.url);
-    runParse(captured.url, captured.html, captured.images);
+    setPendingCapture(captured);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const acceptCapture = () => {
+    const c = pendingCapture;
+    setPendingCapture(null);
+    setImportUrl(c.url);
+    runParse(c.url, c.html, c.images);
+  };
 
   const continueManually = () => {
     const url = importUrl.trim();
@@ -422,6 +431,24 @@ export default function ProductEditorPage() {
               </button>
             ))}
           </div>
+
+          {pendingCapture && (
+            <div className="mb-4 rounded-2xl border border-gold-200 bg-gold-50 p-4 sm:p-5" role="alertdialog" aria-labelledby="capture-confirm-title">
+              <p id="capture-confirm-title" className="font-semibold text-ink-800">
+                {t('admin.capture.confirmTitle', { host: hostOf(pendingCapture.url) || '?' })}
+              </p>
+              <p className="mt-1 break-all text-xs text-ink-500" dir="ltr">{pendingCapture.url}</p>
+              <p className="mt-2 text-sm text-ink-600">{t('admin.capture.confirmText')}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" className="btn-primary btn-sm" onClick={acceptCapture} disabled={!isValidUrl(pendingCapture.url)}>
+                  {t('admin.capture.confirmUse')}
+                </button>
+                <button type="button" className="btn-outline btn-sm" onClick={() => setPendingCapture(null)}>
+                  {t('admin.capture.confirmDiscard')}
+                </button>
+              </div>
+            </div>
+          )}
 
           {mode === 'import' && (
             <div className="card overflow-hidden">
