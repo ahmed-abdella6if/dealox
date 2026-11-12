@@ -1,0 +1,11 @@
+# Minimal Supabase CLI config for deploying dealox Edge Functions.
+project_id = "dealox"
+
+[functions.import-product]
+verify_jwt = true
+
+[functions.sitemap]
+verify_jwt = false
+
+[functions.translate-product]
+verify_jwt = true

@@ -1,0 +1,345 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { AlertCircle, ArrowUpRight, CalendarClock, ChevronLeft, ChevronRight, Eye, ImageOff, ShieldCheck } from 'lucide-react';
+import { useI18n } from '../i18n/I18nProvider';
+import { useDeals, useProduct } from '../hooks/useCatalog';
+import { trackExternalClick, trackProductView } from '../lib/tracking';
+import { cn, isExpired, shopUrlOf } from '../lib/utils';
+import Seo, { SITE_URL } from '../components/ui/Seo';
+import Breadcrumbs from '../components/ui/Breadcrumbs';
+import BrandLogo from '../components/product/BrandLogo';
+import ShareButtons from '../components/product/ShareButtons';
+import ProductRail from '../components/product/ProductRail';
+import SectionHeader from '../components/ui/SectionHeader';
+import { DiscountBadge, ExpiryTag, PriceTag } from '../components/product/DealMeta';
+import { ErrorState } from '../components/ui/States';
+import NotFoundPage from './NotFoundPage';
+
+export default function ProductPage() {
+  const { slug } = useParams();
+  const { t, pick, formatPrice, formatDate, locale } = useI18n();
+  const { data: p, isLoading, isError, error, refetch } = useProduct(slug);
+  const [active, setActive] = useState(0);
+
+  const isPublic = p && (p.status === 'active' || p.status === 'expired');
+  const expired = p && isExpired(p);
+  const shopUrl = shopUrlOf(p);
+
+  useEffect(() => setActive(0), [slug]);
+  useEffect(() => {
+    if (p && isPublic) trackProductView(p, locale);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p?.id]);
+
+  const related = useDeals(
+    { categoryId: p?.category_id, excludeId: p?.id, sort: 'popular', pageSize: 10 },
+    { enabled: !!p?.category_id },
+  );
+  const fromBrand = useDeals({ brandId: p?.brand_id, excludeId: p?.id, sort: 'discount', pageSize: 10 }, { enabled: !!p?.brand_id });
+
+  const images = useMemo(() => {
+    if (!p) return [];
+    const list = (p.images || []).map((i) => i.url);
+    if (!list.length && p.cover_image_url) list.push(p.cover_image_url);
+    return list;
+  }, [p]);
+
+  if (isLoading) return <ProductSkeleton />;
+  if (isError) return <div className="container py-10"><ErrorState error={error} onRetry={refetch} /></div>;
+  if (!p) return <NotFoundPage title={t('product.notFound')} text={t('product.notFoundText')} />;
+
+  const name = pick(p, 'name');
+  const brandName = p.brand ? pick(p.brand, 'name') : null;
+  const description = pick(p, 'description');
+  const hasDiscount = p.discounted_price !== null && Number(p.discounted_price) < Number(p.original_price);
+  const saving = hasDiscount ? Number(p.original_price) - Number(p.discounted_price) : 0;
+  const currentPrice = hasDiscount ? p.discounted_price : p.original_price;
+  const shopLabel = brandName ? t('product.shopAt', { brand: brandName }) : t('product.shopNow');
+  const pageUrl = `${SITE_URL}/product/${p.slug}`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: p.name_en,
+    description: (p.description_en || '').slice(0, 500) || undefined,
+    image: images.slice(0, 6),
+    sku: p.sku || undefined,
+    brand: p.brand ? { '@type': 'Brand', name: p.brand.name_en } : undefined,
+    category: p.category?.name_en,
+    offers: {
+      '@type': 'Offer',
+      url: pageUrl,
+      priceCurrency: p.currency,
+      price: Number(currentPrice),
+      ...(p.deal_expires_at ? { priceValidUntil: p.deal_expires_at.slice(0, 10) } : {}),
+      availability: expired || !p.is_available ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+      ...(hasDiscount
+        ? { priceSpecification: { '@type': 'UnitPriceSpecification', priceType: 'https://schema.org/StrikethroughPrice', price: Number(p.original_price), priceCurrency: p.currency } }
+        : {}),
+    },
+  };
+
+  const onShop = () => trackExternalClick(p);
+
+  const ShopButton = ({ className, compact }) =>
+    shopUrl ? (
+      <a
+        href={shopUrl}
+        target="_blank"
+        rel="nofollow sponsored noopener noreferrer"
+        onClick={onShop}
+        className={cn(expired ? 'btn-outline' : 'btn-primary', 'btn-lg group w-full', className)}
+      >
+        {expired ? t('product.visitStore') : shopLabel}
+        <ArrowUpRight className="flip-rtl h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+        {compact ? null : null}
+      </a>
+    ) : (
+      <div className={cn('rounded-2xl bg-cream-200 px-4 py-3 text-center text-sm text-ink-500', className)}>{t('product.noLink')}</div>
+    );
+
+  return (
+    <>
+      <Seo
+        title={brandName ? `${name} — ${brandName}` : name}
+        description={t('seo.productDesc', {
+          name,
+          brand: brandName || 'dealox',
+          price: formatPrice(currentPrice, p.currency),
+          discount: p.discount_percentage,
+        })}
+        image={images[0]}
+        type="product"
+        jsonLd={isPublic ? jsonLd : undefined}
+        noindex={!isPublic || expired}
+      />
+
+      {!isPublic && (
+        <div className="bg-gold-500 py-2 text-center text-xs font-semibold text-white">
+          <Eye className="me-1.5 inline h-3.5 w-3.5" />
+          {t('product.preview')} ({p.status})
+        </div>
+      )}
+
+      <div className="container pb-28 pt-5 sm:pt-8 lg:pb-10">
+        <Breadcrumbs
+          items={[
+            { label: t('common.home'), to: '/' },
+            ...(p.category ? [{ label: pick(p.category, 'name'), to: `/categories/${p.category.slug}` }] : [{ label: t('nav.deals'), to: '/deals' }]),
+            { label: name },
+          ]}
+        />
+
+        <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+          {/* Gallery */}
+          <div className="lg:col-span-7">
+            <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              {images.length > 1 && (
+                <div className="scrollbar-none flex gap-2 overflow-x-auto sm:max-h-[640px] sm:w-20 sm:flex-col sm:overflow-y-auto">
+                  {images.map((src, i) => (
+                    <button
+                      key={src + i}
+                      type="button"
+                      onClick={() => setActive(i)}
+                      className={cn('aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl bg-cream-200 ring-2 transition sm:w-full', i === active ? 'ring-ink-700' : 'ring-transparent opacity-70 hover:opacity-100')}
+                      aria-label={`${i + 1}`}
+                    >
+                      <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="group relative flex-1 overflow-hidden rounded-3xl bg-cream-200">
+                <div className="aspect-[4/5]">
+                  {images[active] ? (
+                    <img key={images[active]} src={images[active]} alt={name} className="h-full w-full animate-fade-up object-cover" />
+                  ) : (
+                    <div className="grid h-full place-items-center text-ink-200">
+                      <ImageOff className="h-10 w-10" />
+                    </div>
+                  )}
+                </div>
+                <div className="absolute start-4 top-4">
+                  <DiscountBadge percent={p.discount_percentage} size="lg" />
+                </div>
+                {images.length > 1 && (
+                  <>
+                    <button type="button" onClick={() => setActive((active - 1 + images.length) % images.length)} className="absolute start-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink-700 shadow-card opacity-0 transition group-hover:opacity-100" aria-label="Previous">
+                      <ChevronLeft className="flip-rtl h-5 w-5" />
+                    </button>
+                    <button type="button" onClick={() => setActive((active + 1) % images.length)} className="absolute end-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink-700 shadow-card opacity-0 transition group-hover:opacity-100" aria-label="Next">
+                      <ChevronRight className="flip-rtl h-5 w-5" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Info */}
+          <div className="lg:col-span-5">
+            <div className="lg:sticky lg:top-36">
+              {p.brand ? (
+                <Link to={`/brands/${p.brand.slug}`} className="inline-flex h-10 items-center gap-3 rounded-full bg-white px-4 shadow-card ring-1 ring-ink-100 transition hover:ring-gold-300">
+                  <BrandLogo brand={p.brand} className="h-6 max-w-[90px]" textClassName="text-sm" />
+                  {p.brand.logo_url && <span className="text-sm font-semibold text-ink-700">{brandName}</span>}
+                </Link>
+              ) : (
+                <span className="eyebrow">{t('common.independent')}</span>
+              )}
+              <h1 className="mt-4 font-display text-[1.75rem] leading-tight text-ink-800 sm:text-4xl">{name}</h1>
+
+              {expired && (
+                <div className="mt-5 flex gap-3 rounded-2xl border border-gold-200 bg-gold-50 p-4 text-sm">
+                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-gold-600" />
+                  <div>
+                    <p className="font-semibold text-ink-800">{t('product.expiredTitle')}</p>
+                    <p className="mt-1 text-ink-500">{t('product.expiredText')}</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-6 rounded-3xl bg-white p-5 shadow-card ring-1 ring-ink-100/70 sm:p-6">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="mb-1 text-xs font-medium text-ink-400">{hasDiscount ? t('product.dealPrice') : t('product.original')}</p>
+                    <PriceTag product={p} size="lg" className={cn(expired && 'opacity-60')} />
+                  </div>
+                  {hasDiscount && (
+                    <span className="rounded-full bg-deal-50 px-3 py-1.5 text-sm font-bold text-deal-600">
+                      {t('product.youSave', { amount: formatPrice(saving, p.currency) })}
+                    </span>
+                  )}
+                </div>
+                {p.deal_expires_at && !expired && (
+                  <div className="mt-4 flex items-center gap-2 border-t border-ink-100 pt-4 text-sm text-ink-500">
+                    <CalendarClock className="h-4 w-4 text-gold-600" />
+                    {t('product.expires')}: <span className="font-medium text-ink-700">{formatDate(p.deal_expires_at, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                    <ExpiryTag expiresAt={p.deal_expires_at} className="ms-auto" />
+                  </div>
+                )}
+
+                {p.sizes?.length > 0 && (
+                  <div className="mt-5">
+                    <p className="label">{t('product.sizes')}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {p.sizes.map((s) => (
+                        <span key={s.id} className={cn('min-w-[2.75rem] rounded-xl border px-3 py-2 text-center text-sm font-medium', s.is_available ? 'border-ink-100 text-ink-700' : 'border-ink-100 text-ink-300 line-through')}>
+                          {s.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {p.colors?.length > 0 && (
+                  <div className="mt-5">
+                    <p className="label">{t('product.colors')}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {p.colors.map((c) => (
+                        <span key={c.id} className="inline-flex items-center gap-2 rounded-full border border-ink-100 py-1.5 pe-3.5 ps-1.5 text-sm text-ink-700">
+                          <span className="h-6 w-6 rounded-full ring-1 ring-ink-100" style={{ background: c.hex || '#e5e0d6' }} />
+                          {pick(c, 'name')}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className={cn('mt-6', shopUrl && 'hidden lg:block')}>
+                  <ShopButton />
+                </div>
+                <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-400">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+                  {brandName ? t('product.redirectNote', { brand: brandName }) : t('product.redirectNoteGeneric')}
+                </p>
+              </div>
+
+              <div className="mt-6">
+                <p className="label">{t('product.shareTitle')}</p>
+                <ShareButtons url={pageUrl} text={t('product.shareText', { name, discount: p.discount_percentage })} />
+              </div>
+
+              <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-cream-100 p-4 text-sm">
+                {p.brand && (
+                  <>
+                    <dt className="text-ink-400">{t('product.brand')}</dt>
+                    <dd className="font-medium text-ink-700">
+                      <Link to={`/brands/${p.brand.slug}`} className="hover:underline">{brandName}</Link>
+                    </dd>
+                  </>
+                )}
+                {p.category && (
+                  <>
+                    <dt className="text-ink-400">{t('product.category')}</dt>
+                    <dd className="font-medium text-ink-700">
+                      <Link to={`/categories/${p.category.slug}`} className="hover:underline">{pick(p.category, 'name')}</Link>
+                    </dd>
+                  </>
+                )}
+                {p.sku && (
+                  <>
+                    <dt className="text-ink-400">{t('product.sku')}</dt>
+                    <dd className="font-mono text-xs text-ink-700" dir="ltr">{p.sku}</dd>
+                  </>
+                )}
+                <dt className="text-ink-400">{t('product.expires')}</dt>
+                <dd className="font-medium text-ink-700">{p.deal_expires_at ? formatDate(p.deal_expires_at) : t('product.noExpiry')}</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        {description && (
+          <section className="mt-12 max-w-3xl">
+            <h2 className="mb-4 font-display text-2xl text-ink-800">{t('product.description')}</h2>
+            <div className="prose-deal whitespace-pre-line text-[15px] leading-relaxed text-ink-600">{description}</div>
+          </section>
+        )}
+        <p className="mt-8 max-w-3xl text-xs text-ink-300">{t('product.disclaimer')}</p>
+
+        {(related.isLoading || (related.data?.items?.length ?? 0) > 0) && p.category_id && (
+          <section className="mt-14">
+            <SectionHeader title={t('product.related')} to={p.category ? `/categories/${p.category.slug}` : '/deals'} />
+            <ProductRail items={related.data?.items ?? []} loading={related.isLoading} />
+          </section>
+        )}
+        {(fromBrand.data?.items?.length ?? 0) > 0 && (
+          <section className="mt-14">
+            <SectionHeader title={t('product.moreFrom', { brand: brandName })} to={`/brands/${p.brand.slug}`} />
+            <ProductRail items={fromBrand.data.items} />
+          </section>
+        )}
+      </div>
+
+      {/* Mobile sticky buy bar */}
+      <div className={cn('fixed inset-x-0 bottom-0 z-30 border-t border-ink-100 bg-white/95 px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden', !shopUrl && 'hidden')}>
+        <div className="flex items-center gap-3">
+          <div className="min-w-0">
+            <PriceTag product={p} size="sm" />
+            {p.discount_percentage > 0 && <span className="text-[11px] font-bold text-deal-600">-{p.discount_percentage}%</span>}
+          </div>
+          <div className="flex-1">
+            <ShopButton className="btn py-3 text-sm" />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ProductSkeleton() {
+  return (
+    <div className="container py-8">
+      <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="skeleton aspect-[4/5] rounded-3xl lg:col-span-7" />
+        <div className="space-y-4 lg:col-span-5">
+          <div className="skeleton h-10 w-32 rounded-full" />
+          <div className="skeleton h-10 w-full" />
+          <div className="skeleton h-10 w-2/3" />
+          <div className="skeleton h-56 w-full rounded-3xl" />
+        </div>
+      </div>
+    </div>
+  );
+}

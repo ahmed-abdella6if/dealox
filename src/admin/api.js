@@ -1,0 +1,214 @@
+// Admin data access. All writes are authorised by RLS (admin_users) in the
+// database — the UI is never the security boundary.
+import { MEDIA_BUCKET, supabase } from '../lib/supabase';
+import { cleanSearch } from '../lib/api';
+
+function throwIf(error) {
+  if (error) throw error;
+}
+
+// ------------------------------------------------------------------ dashboard
+export async function getDashboardStats(days = 30) {
+  const { data, error } = await supabase.rpc('admin_dashboard_stats', { p_days: days });
+  throwIf(error);
+  return data;
+}
+
+// ------------------------------------------------------------------ products
+const ADMIN_PRODUCT_ROW = `id, slug, name_en, name_ar, currency, original_price, discounted_price, discount_percentage,
+  cover_image_url, status, is_featured, is_available, deal_starts_at, deal_expires_at, created_at, updated_at,
+  view_count, click_count, source_type, brand_id, category_id,
+  brand:brands(id, name_en, name_ar, slug), category:categories(id, name_en, name_ar, slug)`;
+
+export async function listProducts({ q, status, brandId, categoryId, sort = 'created_at', asc = false, page = 0, pageSize = 20, deal } = {}) {
+  let query = supabase.from('products').select(ADMIN_PRODUCT_ROW, { count: 'exact' });
+  const term = cleanSearch(q);
+  if (term) query = query.or(`name_en.ilike.%${term}%,name_ar.ilike.%${term}%,sku.ilike.%${term}%,slug.ilike.%${term}%`);
+  if (status) query = query.eq('status', status);
+  if (brandId === 'none') query = query.is('brand_id', null);
+  else if (brandId) query = query.eq('brand_id', brandId);
+  if (categoryId === 'none') query = query.is('category_id', null);
+  else if (categoryId) query = query.eq('category_id', categoryId);
+
+  const now = new Date().toISOString();
+  if (deal === 'live') {
+    query = query.eq('status', 'active').or(`deal_expires_at.is.null,deal_expires_at.gt.${now}`).or(`deal_starts_at.is.null,deal_starts_at.lte.${now}`);
+  } else if (deal === 'scheduled') {
+    query = query.eq('status', 'active').gt('deal_starts_at', now);
+  } else if (deal === 'expired') {
+    query = query.or(`status.eq.expired,and(status.eq.active,deal_expires_at.lte.${now})`);
+  } else if (deal === 'inactive') {
+    query = query.in('status', ['inactive', 'draft']);
+  }
+
+  query = query.order(sort, { ascending: asc, nullsFirst: false }).order('id').range(page * pageSize, page * pageSize + pageSize - 1);
+  const { data, error, count } = await query;
+  throwIf(error);
+  return { items: data ?? [], count: count ?? 0 };
+}
+
+export async function getProduct(id) {
+  const { data, error } = await supabase
+    .from('products')
+    .select('*, images:product_images(*), sizes:product_sizes(*), colors:product_colors(*)')
+    .eq('id', id)
+    .maybeSingle();
+  throwIf(error);
+  if (data) {
+    const s = (a, b) => a.sort_order - b.sort_order;
+    data.images.sort(s);
+    data.sizes.sort(s);
+    data.colors.sort(s);
+  }
+  return data;
+}
+
+export async function saveProduct(payload) {
+  const { data, error } = await supabase.rpc('admin_save_product', { payload });
+  throwIf(error);
+  return data;
+}
+
+export async function updateProductFields(id, fields) {
+  const { error } = await supabase.from('products').update(fields).eq('id', id);
+  throwIf(error);
+}
+
+export async function deleteProduct(product) {
+  const { data: imgs } = await supabase.from('product_images').select('storage_path').eq('product_id', product.id);
+  const { error } = await supabase.from('products').delete().eq('id', product.id);
+  throwIf(error);
+  const paths = (imgs ?? []).map((i) => i.storage_path).filter(Boolean);
+  if (paths.length) await supabase.storage.from(MEDIA_BUCKET).remove(paths);
+}
+
+export async function runExpiry() {
+  const { data, error } = await supabase.rpc('expire_deals');
+  throwIf(error);
+  return data;
+}
+
+// ------------------------------------------------------------------ brands
+export async function listBrandsAdmin() {
+  const { data, error } = await supabase.from('brands').select('*, products(count)').order('sort_order').order('name_en');
+  throwIf(error);
+  return (data ?? []).map((b) => ({ ...b, product_count: b.products?.[0]?.count ?? 0 }));
+}
+
+export async function saveBrand(brand) {
+  const { id, products, product_count, created_at, updated_at, ...fields } = brand;
+  const q = id ? supabase.from('brands').update(fields).eq('id', id) : supabase.from('brands').insert(fields);
+  const { data, error } = await q.select().single();
+  throwIf(error);
+  return data;
+}
+
+export async function deleteBrand(id) {
+  const { error } = await supabase.from('brands').delete().eq('id', id);
+  throwIf(error);
+}
+
+// ------------------------------------------------------------------ categories
+export async function listCategoriesAdmin() {
+  const { data, error } = await supabase.from('categories').select('*, products(count)').order('sort_order').order('name_en');
+  throwIf(error);
+  return (data ?? []).map((c) => ({ ...c, product_count: c.products?.[0]?.count ?? 0 }));
+}
+
+export async function saveCategory(category) {
+  const { id, products, product_count, created_at, updated_at, ...fields } = category;
+  const q = id ? supabase.from('categories').update(fields).eq('id', id) : supabase.from('categories').insert(fields);
+  const { data, error } = await q.select().single();
+  throwIf(error);
+  return data;
+}
+
+export async function deleteCategory(id) {
+  const { error } = await supabase.from('categories').delete().eq('id', id);
+  throwIf(error);
+}
+
+// ------------------------------------------------------------------ promotions
+export async function listPromotionsAdmin() {
+  const { data, error } = await supabase.from('promotions').select('*').order('placement').order('sort_order');
+  throwIf(error);
+  return data ?? [];
+}
+
+export async function savePromotion(promo) {
+  const { id, created_at, updated_at, ...fields } = promo;
+  const q = id ? supabase.from('promotions').update(fields).eq('id', id) : supabase.from('promotions').insert(fields);
+  const { data, error } = await q.select().single();
+  throwIf(error);
+  return data;
+}
+
+export async function deletePromotion(id) {
+  const { error } = await supabase.from('promotions').delete().eq('id', id);
+  throwIf(error);
+}
+
+// ------------------------------------------------------------------ subscribers
+export async function listSubscribers() {
+  const { data, error } = await supabase.from('newsletter_subscribers').select('*').order('created_at', { ascending: false }).limit(5000);
+  throwIf(error);
+  return data ?? [];
+}
+
+export async function deleteSubscriber(id) {
+  const { error } = await supabase.from('newsletter_subscribers').delete().eq('id', id);
+  throwIf(error);
+}
+
+// ------------------------------------------------------------------ storage
+const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/svg+xml'];
+export const MAX_UPLOAD = 5 * 1024 * 1024;
+
+export async function uploadImage(file, folder = 'products') {
+  if (!ALLOWED.includes(file.type)) throw new Error(`Unsupported file type: ${file.type || 'unknown'}`);
+  if (file.size > MAX_UPLOAD) throw new Error('Image is larger than 5 MB');
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+  const d = new Date();
+  const path = `${folder}/${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
+  throwIf(error);
+  const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
+  return { url: data.publicUrl, storage_path: path };
+}
+
+export async function removeStoragePaths(paths) {
+  const list = paths.filter(Boolean);
+  if (!list.length) return;
+  await supabase.storage.from(MEDIA_BUCKET).remove(list);
+}
+
+// ------------------------------------------------------------------ importer (Edge Function)
+async function invokeFunction(name, body) {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) {
+    // Non-2xx responses still carry our JSON error body
+    try {
+      const ctx = await error.context?.json?.();
+      if (ctx) return ctx;
+    } catch {
+      /* ignore */
+    }
+    return { ok: false, code: 'network_error', retryable: true, message: error.message || 'The service could not be reached.' };
+  }
+  return data;
+}
+
+const invokeImporter = (body) => invokeFunction('import-product', body);
+
+/**
+ * Machine-translate product text (Gemini free tier by default) via the
+ * translate-product Edge Function. Keys never reach the browser.
+ * fields: { name, description, colors: string[] }
+ */
+export const translateProduct = ({ fields, brand = '', sku = '', force = false }) =>
+  invokeFunction('translate-product', { fields, brand, sku, force });
+
+export const importProductFromUrl = (url) => invokeImporter({ action: 'import', url });
+export const mirrorImages = (urls) => invokeImporter({ action: 'mirror', urls });
+/** Parse product data captured in the admin's own browser (bookmark button or pasted page source). */
+export const parseCapturedPage = (url, html, images = []) => invokeImporter({ action: 'parse', url, html, images });
