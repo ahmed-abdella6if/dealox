@@ -25,6 +25,7 @@ const CORS = {
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_HTML_BYTES = 6 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const MAX_CAPTURE_CHARS = 3 * 1024 * 1024;
 const BROWSER_HEADERS = {
   "User-Agent":
@@ -54,6 +55,9 @@ const fail = (code: ErrorCode, message: string, extra: Record<string, unknown> =
 // ---------------------------------------------------------------------------
 // URL safety (avoid fetching internal network addresses)
 // ---------------------------------------------------------------------------
+const ALLOWED_PORTS = new Set(["", "80", "443"]);
+const IPV4_LITERAL = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+
 function validateUrl(raw: unknown): URL | string {
   if (typeof raw !== "string" || !raw.trim()) return "Please paste a product URL.";
   let u: URL;
@@ -63,45 +67,124 @@ function validateUrl(raw: unknown): URL | string {
     return "This does not look like a valid URL. It should start with https://";
   }
   if (u.protocol !== "https:" && u.protocol !== "http:") return "Only http(s) URLs can be imported.";
-  const host = u.hostname.toLowerCase();
+  if (u.username || u.password) return "URLs with embedded credentials cannot be imported.";
+  if (!ALLOWED_PORTS.has(u.port)) return "Only standard web ports (80/443) can be imported.";
+  // "localhost." and "localhost" are the same host — strip trailing dots before checking.
+  const host = u.hostname.toLowerCase().replace(/\.+$/, "");
+  if (host !== u.hostname) u.hostname = host;
   if (
-    host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") ||
-    /^(10|127|0)\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host.includes(":") || !host.includes(".")
+    !host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+    host.endsWith(".internal") || host.endsWith(".lan") || host.endsWith(".home.arpa") ||
+    host.includes(":") || // every IPv6 literal (URL hostnames keep IPv6 in [...] → contains ':')
+    !host.includes(".") ||
+    (IPV4_LITERAL.test(host) && isPrivateIp(host))
   ) {
     return "This address cannot be imported (private or local network).";
   }
   return u;
 }
 
-/** True for loopback, private, link-local, CGNAT, multicast and other non-public IPv4/IPv6 addresses. */
-function isPrivateIp(ip: string): boolean {
-  const v = ip.toLowerCase();
-  if (v.includes(":")) {
-    if (v === "::" || v === "::1") return true;
-    if (v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe8") || v.startsWith("fe9") || v.startsWith("fea") || v.startsWith("feb")) return true;
-    const mapped = v.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    return mapped ? isPrivateIp(mapped[1]) : false;
+/** Expand an IPv6 address to 8 numeric hextets (handles "::" and a trailing dotted IPv4). */
+function ipv6Hextets(ip: string): number[] | null {
+  let v = ip.toLowerCase().replace(/^\[|\]$/g, "").split("%")[0];
+  const dotted = v.match(/(\d+\.\d+\.\d+\.\d+)$/);
+  if (dotted) {
+    const p = dotted[1].split(".").map(Number);
+    v = v.slice(0, -dotted[1].length) + ((p[0] << 8) | p[1]).toString(16) + ":" + ((p[2] << 8) | p[3]).toString(16);
   }
-  const p = v.split(".").map(Number);
-  if (p.length !== 4 || p.some((n) => Number.isNaN(n))) return true;
-  const [a, b] = p;
-  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) ||
-    a >= 224;
+  const halves = v.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - head.length - tail.length;
+  if (missing < 0 || (halves.length === 1 && missing !== 0)) return null;
+  const all = [...head, ...Array(halves.length === 2 ? missing : 0).fill("0"), ...tail].map((h) => parseInt(h, 16));
+  return all.length === 8 && all.every((n) => n >= 0 && n <= 0xffff) ? all : null;
 }
 
-/** Resolve the host and refuse names that point at private addresses (DNS-based SSRF). */
-async function assertPublicHost(host: string) {
-  // Deno.resolveDns may be unavailable in some runtimes; hostname checks still apply then.
-  const resolve = (Deno as unknown as { resolveDns?: (h: string, t: string) => Promise<string[]> }).resolveDns;
-  if (!resolve) return;
-  const addrs: string[] = [];
-  for (const type of ["A", "AAAA"]) {
-    try {
-      addrs.push(...await resolve(host, type));
-    } catch { /* no record of this type */ }
+const v4FromHextets = (a: number, b: number) => `${a >> 8}.${a & 255}.${b >> 8}.${b & 255}`;
+
+/** True for every non-public IPv4/IPv6 address (private, loopback, link-local, CGNAT, reserved, multicast…). */
+function isPrivateIp(ip: string): boolean {
+  if (ip.includes(":")) {
+    const h = ipv6Hextets(ip);
+    if (!h) return true; // unparsable → refuse
+    const zeroPrefix = (n: number) => h.slice(0, n).every((x) => x === 0);
+    if (zeroPrefix(8)) return true; // ::
+    if (zeroPrefix(7) && h[7] === 1) return true; // ::1
+    if (zeroPrefix(5) && h[5] === 0xffff) return isPrivateIp(v4FromHextets(h[6], h[7])); // ::ffff:a.b.c.d (any notation)
+    if (zeroPrefix(6)) return true; // deprecated IPv4-compatible ::a.b.c.d
+    if (h[0] === 0x64 && h[1] === 0xff9b) return true; // NAT64 64:ff9b::/96 and /48
+    if (h[0] === 0x100 && zeroPrefix(0) && h[1] === 0 && h[2] === 0 && h[3] === 0) return true; // discard 100::/64
+    if (h[0] === 0x2001 && (h[1] === 0x0db8 || h[1] === 0)) return true; // documentation + Teredo
+    if (h[0] === 0x2002) return true; // 6to4 (can embed private IPv4)
+    if ((h[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
+    if ((h[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+    if ((h[0] & 0xffc0) === 0xfec0) return true; // fec0::/10 site-local (deprecated)
+    if ((h[0] & 0xff00) === 0xff00) return true; // multicast
+    return false;
   }
+  const p = ip.split(".").map(Number);
+  if (p.length !== 4 || p.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+  const [a, b, c] = p;
+  return (
+    a === 0 || a === 10 || a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) || // CGNAT
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 0 && (c === 0 || c === 2)) || // IETF protocol assignments + TEST-NET-1
+    (a === 192 && b === 88 && c === 99) || // 6to4 relay
+    (a === 192 && b === 168) ||
+    (a === 198 && (b === 18 || b === 19)) || // benchmarking
+    (a === 198 && b === 51 && c === 100) || // TEST-NET-2
+    (a === 203 && b === 0 && c === 113) || // TEST-NET-3
+    a >= 224 // multicast, reserved, broadcast
+  );
+}
+
+/** DNS-over-HTTPS fallback when the runtime has no Deno.resolveDns. */
+async function resolveViaDoh(host: string): Promise<string[]> {
+  const out: string[] = [];
+  for (const type of ["A", "AAAA"]) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=${type}`, {
+        headers: { Accept: "application/dns-json" },
+        signal: ctrl.signal,
+      });
+      if (!res.ok) continue;
+      const data = await res.json() as { Answer?: { type: number; data: string }[] };
+      for (const ans of data.Answer ?? []) if (ans.type === 1 || ans.type === 28) out.push(ans.data);
+    } catch { /* try the next type */ } finally {
+      clearTimeout(timer);
+    }
+  }
+  return out;
+}
+
+/**
+ * Resolve the host and refuse it unless EVERY address is public (DNS-based SSRF).
+ * Fails closed: if the name cannot be resolved by any method, it is refused.
+ * Residual risk (accepted, admin-only feature): DNS rebinding between this check
+ * and the fetch, since the runtime's fetch cannot be pinned to a resolved IP.
+ */
+async function assertPublicHost(host: string) {
+  if (IPV4_LITERAL.test(host)) {
+    if (isPrivateIp(host)) throw new Error("private_address");
+    return;
+  }
+  let addrs: string[] = [];
+  const resolve = (Deno as unknown as { resolveDns?: (h: string, t: string) => Promise<string[]> }).resolveDns;
+  if (resolve) {
+    for (const type of ["A", "AAAA"]) {
+      try {
+        addrs.push(...await resolve(host, type));
+      } catch { /* no record of this type */ }
+    }
+  }
+  if (!addrs.length) addrs = await resolveViaDoh(host);
+  if (!addrs.length) throw new Error("unresolvable");
   if (addrs.some(isPrivateIp)) throw new Error("private_address");
 }
 
@@ -385,7 +468,10 @@ const fetchJsonFn: PageContext["fetchJson"] = async (u: string) => {
   try {
     const r = await timedFetch(u, { headers: { ...BROWSER_HEADERS, Accept: "application/json" } }, 8000);
     if (!r.ok) return null;
-    return await r.json();
+    // Cap API responses too (Shopify / WooCommerce product JSON is small).
+    const bytes = await readLimited(r, MAX_JSON_BYTES);
+    if (!bytes) return null;
+    return JSON.parse(new TextDecoder("utf-8").decode(bytes));
   } catch {
     return null;
   }

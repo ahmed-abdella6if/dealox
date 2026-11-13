@@ -19,6 +19,7 @@ export const LEGAL_PAGES = {
           p: [
             'You can browse dealox without creating an account. We collect only limited information:',
             '• Usage information: pages and products you view and the “Shop now” links you click, recorded with a random anonymous identifier stored in your browser. It is used to count views and clicks and to show popular deals. It does not identify you personally.',
+            '• Abuse prevention: to stop fake views and clicks, we combine your network (IP) address with a secret value and the current date and keep only the resulting one-way code — never the address itself. The code changes every day and is deleted after 48 hours.',
             '• Preferences: your chosen language is saved in your browser.',
             '• Newsletter: if you subscribe, we store your email address and preferred language so we can send you deals.',
             '• Analytics: if enabled, we use Google Analytics to understand how the site is used. Google may set its own cookies; please see Google’s privacy policy for details.',
@@ -70,6 +71,7 @@ export const LEGAL_PAGES = {
           p: [
             'يمكنك تصفح ديلوكس دون إنشاء حساب. نجمع معلومات محدودة فقط:',
             '• معلومات الاستخدام: الصفحات والمنتجات التي تشاهدها وروابط «تسوق الآن» التي تضغط عليها، وتُسجَّل بمعرّف عشوائي مجهول يُحفظ في متصفحك. نستخدمها لحساب المشاهدات والنقرات وعرض العروض الأكثر رواجاً، ولا تحدد هويتك الشخصية.',
+            '• منع إساءة الاستخدام: لمنع المشاهدات والنقرات المزيفة، نجمع عنوان شبكتك (IP) مع قيمة سرية وتاريخ اليوم ونحتفظ فقط بالرمز أحادي الاتجاه الناتج — وليس العنوان نفسه. يتغير هذا الرمز يومياً ويُحذف بعد 48 ساعة.',
             '• التفضيلات: تُحفظ اللغة التي تختارها في متصفحك.',
             '• النشرة البريدية: عند اشتراكك نحفظ بريدك الإلكتروني ولغتك المفضلة لإرسال العروض إليك.',
             '• التحليلات: عند تفعيلها نستخدم Google Analytics لفهم طريقة استخدام الموقع، وقد تضع Google ملفات تعريف الارتباط الخاصة بها؛ يُرجى مراجعة سياسة خصوصية Google لمزيد من التفاصيل.',

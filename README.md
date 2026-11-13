@@ -32,7 +32,7 @@ Database setup, admin accounts and Edge Function deployment: see **[docs/DATABAS
 | `VITE_SUPABASE_URL` | yes | frontend | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | yes | frontend | Publishable / anon key (RLS-protected) |
 | `VITE_SITE_URL` | yes in prod | frontend | Canonical URL for SEO, sharing, structured data |
-| `VITE_GA_MEASUREMENT_ID` | optional | frontend | Google Analytics 4 (`G-…`) |
+| `VITE_GA_MEASUREMENT_ID` | optional | frontend | Google Analytics 4 (`G-…`). **Also add** `https://www.googletagmanager.com` to `script-src` and `https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com` to `connect-src` in the CSP in `vercel.json`, otherwise Analytics is blocked. |
 | `VITE_GOOGLE_SITE_VERIFICATION` | optional | frontend | Search Console HTML-tag token, injected into `<head>` at build |
 | `VITE_SOCIAL_FACEBOOK` / `_INSTAGRAM` / `_TIKTOK` | optional | frontend | Footer social links |
 | `SITE_URL` | optional | Edge Function secret | Domain used inside `sitemap.xml` |

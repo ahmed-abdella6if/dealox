@@ -3,7 +3,7 @@
 All SQL lives in `supabase/migrations/`. Every file is plain PostgreSQL that runs
 as-is in the **Supabase SQL Editor**, and every file is safe to re-run.
 
-> The project `ddvhhnrjdqqelnznsuon` has **already been set up** with all eleven files.
+> The project `ddvhhnrjdqqelnznsuon` has **already been set up** with all twelve files.
 > Follow this guide for a new environment (staging, a fresh project, a teammate's copy).
 
 ## Execution order
@@ -21,6 +21,7 @@ as-is in the **Supabase SQL Editor**, and every file is safe to re-run.
 | 9 | `20261111000009_admin_save_product.sql` | `admin_save_product()` — atomic save of product + images + sizes + colours |
 | 10 | `20261112000010_translation_cache.sql` | Admin-only `translation_cache` table so a product's text is machine-translated only once |
 | 11 | `20261113000011_security_hardening.sql` | Anti-inflation for view/click tracking (hashed, daily-rotating network id + hourly caps), removes unused visitor write privileges, blocks protocol-relative promotion links |
+| 12 | `20261113000012_tracking_privacy_and_grants.sql` | Network fingerprint from `cf-connecting-ip` only (IPv6 grouped by /64), hourly purge of fingerprints older than 48 h, removes TRUNCATE from API roles |
 
 Files 2–9 depend on file 1; 3, 4, 7, 8, 9 depend on 2 (`is_admin()`, triggers). Run them in numeric order.
 
@@ -72,6 +73,7 @@ delete from auth.users where email = 'admin@dealox.test';
 |---|---|---|
 | `import-product` | Server-side product URL importer + image copier (admin only) | verified |
 | `sitemap` | Live `sitemap.xml` | public |
+| `csp-report` | Receives Content-Security-Policy violation reports and logs a sanitised line (nothing stored) | public |
 | `translate-product` | Arabic ⇄ English product translation (Gemini free tier, DeepL backup), admin only | verified |
 
 ```bash

@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.translate-product]
 verify_jwt = true
+
+[functions.csp-report]
+verify_jwt = false
