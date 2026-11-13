@@ -84,7 +84,7 @@ const en = {
     show: 'Show results',
   },
   home: {
-    heroLine: 'Explore your favorite brands, discover amazing products, and find the best deals — all in one place.',
+    heroLine: 'ALL YEAR. ALL BRANDS. ALL BIGGEST DISCOUNTS.',
     followUs: 'Follow us',
     heroCta: 'Explore deals',
     featuredBrands: 'Featured brands',

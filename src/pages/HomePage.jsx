@@ -64,7 +64,7 @@ export default function HomePage() {
 
       {/* Intro */}
       <section className="container pb-4 pt-10 text-center sm:pt-14">
-        <p className="mx-auto max-w-2xl text-balance font-display text-xl leading-snug text-ink-800 sm:text-3xl">{t('home.heroLine')}</p>
+        <p className="whitespace-nowrap font-display text-[clamp(0.6rem,3.2vw,2.25rem)] font-semibold leading-tight tracking-normal text-ink-800 sm:tracking-wide">{t('home.heroLine')}</p>
       </section>
 
       {/* 1. Brands marquee */}
