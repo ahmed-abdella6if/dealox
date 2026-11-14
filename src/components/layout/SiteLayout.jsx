@@ -4,7 +4,7 @@ import Footer from './Footer';
 
 export default function SiteLayout() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <Header />
       <main id="main" className="flex-1">
         <Outlet />

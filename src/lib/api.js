@@ -8,7 +8,7 @@ export const CATEGORY_MINI = 'id, slug, name_en, name_ar, icon';
 export const PRODUCT_CARD = `id, slug, name_en, name_ar, currency, original_price, discounted_price,
   discount_percentage, effective_price, cover_image_url, deal_starts_at, deal_expires_at, status,
   is_available, is_featured, created_at, popularity_score, affiliate_url, product_destination_url,
-  product_source_url, brand:brands(${BRAND_MINI}), category:categories(${CATEGORY_MINI})`;
+  product_source_url, is_own_product, stock_quantity, brand:brands(${BRAND_MINI}), category:categories(${CATEGORY_MINI})`;
 
 export const SORTS = {
   newest: [['created_at', false]],

@@ -11,6 +11,8 @@ import BrandsAdminPage from './pages/BrandsAdminPage';
 import CategoriesAdminPage from './pages/CategoriesAdminPage';
 import PromotionsPage from './pages/PromotionsPage';
 import SubscribersPage from './pages/SubscribersPage';
+import OrdersPage from './pages/OrdersPage';
+import OrderDetailPage from './pages/OrderDetailPage';
 import { Spinner } from '../components/ui/States';
 import { EmptyState } from '../components/ui/States';
 
@@ -53,6 +55,8 @@ export default function AdminApp() {
           <Route path="categories" element={<CategoriesAdminPage />} />
           <Route path="promotions" element={<PromotionsPage />} />
           <Route path="subscribers" element={<SubscribersPage />} />
+          <Route path="orders" element={<OrdersPage />} />
+          <Route path="orders/:id" element={<OrderDetailPage />} />
           <Route path="*" element={<EmptyState title="404" text="This admin page does not exist." />} />
         </Route>
       </Routes>

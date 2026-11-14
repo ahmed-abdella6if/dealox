@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Download, Eye, Info, Languages, Link2, Loader2, PencilLine, Plus, RotateCw, Save, Sparkles, Trash2, Wand2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ExternalLink, PackageCheck, ShoppingBag, CheckCircle2, Download, Eye, Info, Languages, Link2, Loader2, PencilLine, Plus, RotateCw, Save, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { calcDiscount, cn, fromLocalInput, hostOf, isValidUrl, slugify, toLocalInput } from '../../lib/utils';
 import { getProduct, importProductFromUrl, listBrandsAdmin, listCategoriesAdmin, parseCapturedPage, removeStoragePaths, saveProduct, translateProduct } from '../api';
@@ -49,6 +49,7 @@ const EMPTY = {
   is_featured: false,
   is_available: true,
   is_own_product: false,
+  stock_quantity: '',
   deal_starts_at: '',
   deal_expires_at: '',
   source_type: 'manual',
@@ -67,6 +68,7 @@ function fromProduct(p) {
     deal_starts_at: toLocalInput(p.deal_starts_at),
     deal_expires_at: toLocalInput(p.deal_expires_at),
     brand_id: p.brand_id || '',
+    stock_quantity: p.stock_quantity ?? '',
     category_id: p.category_id || '',
   };
 }
@@ -95,6 +97,8 @@ export default function ProductEditorPage() {
   const qc = useQueryClient();
 
   const [mode, setMode] = useState(isEdit ? 'form' : 'import');
+  // 'affiliate' | 'own' — chosen first when adding a product
+  const [productType, setProductType] = useState(null);
   const [showForm, setShowForm] = useState(isEdit);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -141,6 +145,20 @@ export default function ProductEditorPage() {
   const setImages = (updater) => update((f) => ({ images: typeof updater === 'function' ? updater(f.images) : updater }));
 
   const discount = calcDiscount(form.compare_price, form.current_price);
+  const isOwn = isEdit ? !!form.is_own_product : productType === 'own';
+
+  const chooseType = (type) => {
+    setProductType(type);
+    if (type === 'own') {
+      update({ is_own_product: true, currency: 'EGP', source_type: 'manual', product_source_url: '', product_destination_url: '', affiliate_url: '' });
+      setMode('form');
+      setShowForm(true);
+    } else {
+      update({ is_own_product: false, stock_quantity: '' });
+      setMode('import');
+      setShowForm(false);
+    }
+  };
   const brandOptions = brands.data ?? [];
 
   // ---------------------------------------------------------------- translation
@@ -267,6 +285,7 @@ export default function ProductEditorPage() {
     const captured = readCaptureFromHash();
     if (!captured) return;
     // Never process automatically: any website could open this page with crafted data.
+    setProductType('affiliate');
     setMode('import');
     setPendingCapture(captured);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -312,6 +331,10 @@ export default function ProductEditorPage() {
       if (form[k] && !isValidUrl(form[k].trim())) e[k] = t('admin.common.invalidUrl');
     });
     if (form.status === 'active' && form.images.length === 0) e.images = t('admin.editor.needImage');
+    if (isOwn) {
+      const q = Number(form.stock_quantity);
+      if (form.stock_quantity === '' || form.stock_quantity === null || !Number.isInteger(q) || q < 0 || q > 1000000) e.stock_quantity = t('admin.editor.stockError');
+    }
     if (form.deal_starts_at && form.deal_expires_at && new Date(form.deal_expires_at) <= new Date(form.deal_starts_at)) e.deal_expires_at = '>';
     if (form.slug && slugify(form.slug) !== form.slug) e.slug = 'a-z, 0-9, -';
     form.colors.forEach((c, i) => {
@@ -340,7 +363,7 @@ export default function ProductEditorPage() {
         description_ar: form.description_ar.trim(),
         brand_id: form.brand_id || '',
         category_id: form.category_id || '',
-        currency: form.currency,
+        currency: isOwn ? 'EGP' : form.currency,
         // map to the existing columns: discounted → (original, discounted); single price → (price, none)
         original_price: hasCompare ? Number(form.compare_price) : Number(form.current_price),
         discounted_price: hasCompare ? Number(form.current_price) : '',
@@ -352,7 +375,8 @@ export default function ProductEditorPage() {
         status: form.status,
         is_featured: form.is_featured,
         is_available: form.is_available,
-        is_own_product: form.is_own_product,
+        is_own_product: isOwn,
+        stock_quantity: isOwn ? Number(form.stock_quantity) : '',
         deal_starts_at: fromLocalInput(form.deal_starts_at) || '',
         deal_expires_at: fromLocalInput(form.deal_expires_at) || '',
         source_type: form.source_type,
@@ -411,7 +435,49 @@ export default function ProductEditorPage() {
         }
       />
 
-      {!isEdit && (
+      {!isEdit && !productType && (
+        <div className="mb-6">
+          <h2 className="font-semibold text-ink-800">{t('admin.editor.typeTitle')}</h2>
+          <p className="mb-4 text-sm text-ink-400">{t('admin.editor.typeSub')}</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            {[
+              ['affiliate', ExternalLink, t('admin.editor.typeAffiliate'), t('admin.editor.typeAffiliateDesc')],
+              ['own', ShoppingBag, t('admin.editor.typeOwn'), t('admin.editor.typeOwnDesc')],
+            ].map(([type, Icon, title, desc]) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => chooseType(type)}
+                className="card group flex items-start gap-4 p-5 text-start transition hover:-translate-y-0.5 hover:border-gold-300 hover:shadow-lift"
+              >
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-cream-200 text-gold-600 transition group-hover:bg-ink-700 group-hover:text-white">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span>
+                  <span className="block font-semibold text-ink-800">{title}</span>
+                  <span className="mt-1 block text-sm leading-relaxed text-ink-500">{desc}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(isEdit || productType) && (
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold', isOwn ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-ink-50 text-ink-600 ring-1 ring-ink-100')}>
+            {isOwn ? <PackageCheck className="h-3.5 w-3.5" /> : <ExternalLink className="h-3.5 w-3.5" />}
+            {isOwn ? t('admin.editor.typeBadgeOwn') : t('admin.editor.typeBadgeAffiliate')}
+          </span>
+          {!isEdit && (
+            <button type="button" className="text-xs font-semibold text-ink-500 underline-offset-2 hover:text-ink-800 hover:underline" onClick={() => setProductType(null)}>
+              {t('admin.editor.changeType')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {!isEdit && productType === 'affiliate' && (
         <div className="mb-6">
           <div className="mb-4 inline-flex rounded-full bg-white p-1 shadow-card ring-1 ring-ink-100">
             {[
@@ -633,7 +699,7 @@ export default function ProductEditorPage() {
             <Section title={t('admin.editor.pricing')}>
               <div className="grid gap-4 sm:grid-cols-4">
                 <Field label={t('admin.editor.currency')}>
-                  <select className="input" value={form.currency} onChange={set('currency')}>
+                  <select className="input" value={isOwn ? 'EGP' : form.currency} onChange={set('currency')} disabled={isOwn} title={isOwn ? t('admin.editor.ownCurrencyHint') : undefined}>
                     {[...new Set([form.currency, ...CURRENCIES])].map((c) => (
                       <option key={c} value={c}>
                         {c}
@@ -655,6 +721,14 @@ export default function ProductEditorPage() {
                 </div>
               </div>
               <p className="mt-3 text-xs text-ink-400">{t('admin.editor.comparePriceHint')}</p>
+              {isOwn && (
+                <div className="mt-4 grid gap-4 border-t border-ink-100 pt-4 sm:grid-cols-4">
+                  <Field label={t('admin.editor.stock')} required error={errors.stock_quantity} className="sm:col-span-1">
+                    <input data-error={!!errors.stock_quantity} type="number" min="0" step="1" inputMode="numeric" className={cn('input', errors.stock_quantity && 'input-error')} value={form.stock_quantity} onChange={set('stock_quantity')} dir="ltr" />
+                  </Field>
+                  <p className="self-end pb-2 text-xs text-ink-400 sm:col-span-3">{t('admin.editor.stockHint')}</p>
+                </div>
+              )}
               {discount > 0 && (
                 <p className="mt-1 text-xs text-ink-400" dir="ltr">
                   (({formatPrice(form.compare_price, form.currency)} − {formatPrice(form.current_price, form.currency)}) ÷ {formatPrice(form.compare_price, form.currency)}) × 100 = {discount}%
@@ -704,8 +778,9 @@ export default function ProductEditorPage() {
               </div>
             </Section>
 
-            <Section title={t('admin.editor.links')}>
+            <Section title={isOwn ? t('admin.editor.identifiers') : t('admin.editor.links')}>
               <div className="space-y-4">
+                {!isOwn && (<>
                 <Field label={t('admin.editor.destinationUrl')} hint={t('admin.editor.destinationHint')} error={errors.product_destination_url}>
                   <input data-error={!!errors.product_destination_url} className={cn('input', errors.product_destination_url && 'input-error')} value={form.product_destination_url} onChange={set('product_destination_url')} placeholder="https://" dir="ltr" inputMode="url" />
                 </Field>
@@ -715,6 +790,7 @@ export default function ProductEditorPage() {
                 <Field label={t('admin.editor.affiliateUrl')} hint={t('admin.editor.affiliateHint')} error={errors.affiliate_url}>
                   <input data-error={!!errors.affiliate_url} className={cn('input', errors.affiliate_url && 'input-error')} value={form.affiliate_url} onChange={set('affiliate_url')} placeholder="https://" dir="ltr" inputMode="url" />
                 </Field>
+                </>)}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label={t('admin.editor.sku')}>
                     <input className="input" value={form.sku} onChange={set('sku')} dir="ltr" maxLength={120} />
@@ -723,7 +799,7 @@ export default function ProductEditorPage() {
                     <input className={cn('input', errors.slug && 'input-error')} value={form.slug} onChange={set('slug')} placeholder={slugify(form.name_en)} dir="ltr" />
                   </Field>
                 </div>
-                {!hasLink && (
+                {!isOwn && !hasLink && (
                   <p className="flex items-center gap-2 rounded-xl bg-gold-50 px-3 py-2.5 text-xs text-gold-800">
                     <Info className="h-4 w-4 shrink-0" /> {t('admin.editor.linkWarning')}
                   </p>
@@ -749,7 +825,6 @@ export default function ProductEditorPage() {
                   <div className="space-y-3">
                     <Toggle checked={form.is_featured} onChange={set('is_featured')} label={t('admin.editor.featured')} />
                     <Toggle checked={form.is_available} onChange={set('is_available')} label={t('admin.editor.available')} />
-                    <Toggle checked={form.is_own_product} onChange={set('is_own_product')} label={t('admin.editor.ownProduct')} />
                   </div>
                   <Field label={t('admin.editor.startsAt')}>
                     <input type="datetime-local" className="input" value={form.deal_starts_at} onChange={set('deal_starts_at')} />

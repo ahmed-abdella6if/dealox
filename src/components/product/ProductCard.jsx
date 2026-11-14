@@ -50,7 +50,7 @@ function ProductCard({ product, className, priority = false }) {
       </div>
       <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-3 sm:px-2">
         <p className="mb-1 truncate text-[11px] font-bold uppercase tracking-[0.14em] text-gold-600">
-          {brandName || t('common.independent')}
+          {brandName || (product.is_own_product ? t('cart.soldByDealox') : t('common.independent'))}
         </p>
         <h3 className="line-clamp-2 min-h-[2.5rem] text-[13px] font-medium leading-snug text-ink-700 sm:text-sm">{name}</h3>
         <div className="mt-auto pt-2.5">

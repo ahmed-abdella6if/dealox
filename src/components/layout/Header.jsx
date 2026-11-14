@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Globe, Menu, Search, X } from 'lucide-react';
+import { ArrowRight, Globe, Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { useCart } from '../../lib/cart';
 import { useI18n } from '../../i18n/I18nProvider';
 import Logo from '../ui/Logo';
 import { cn } from '../../lib/utils';
@@ -84,6 +85,26 @@ export function SearchBox({ className, autoFocus = false, onDone }) {
   );
 }
 
+function CartButton() {
+  const { t } = useI18n();
+  const { count } = useCart();
+  return (
+    <NavLink
+      to="/cart"
+      className={({ isActive }) => cn('relative grid h-10 w-10 place-items-center rounded-full text-ink-700 transition hover:bg-cream-200', isActive && 'bg-cream-200')}
+      aria-label={count ? t('cart.headerLabelCount', { n: count }) : t('cart.title')}
+      title={t('cart.title')}
+    >
+      <ShoppingBag className="h-5 w-5" />
+      {count > 0 && (
+        <span className="absolute -end-0.5 -top-0.5 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-deal-500 px-1 text-[10px] font-bold text-white" dir="ltr">
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+    </NavLink>
+  );
+}
+
 export default function Header() {
   const { t } = useI18n();
   const { pathname } = useLocation();
@@ -145,7 +166,11 @@ export default function Header() {
             <button type="button" onClick={() => setSearchOpen((v) => !v)} className="grid h-10 w-10 place-items-center rounded-full text-ink-700 hover:bg-cream-200 md:hidden" aria-label={t('search.submit')} aria-expanded={searchOpen}>
               {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
             </button>
-            <LanguageSwitcher />
+            <CartButton />
+            {/* On phones the switcher lives in the menu drawer, leaving room for the cart. */}
+            <div className="hidden sm:block">
+              <LanguageSwitcher />
+            </div>
           </div>
         </div>
         {searchOpen && (

@@ -106,6 +106,32 @@ There are three ways to read a product. All of them go through the same server-s
 
 Images found this way stay linked to the store until you click **Save external images to storage**. Some store image servers also refuse server downloads; you can upload your own images instead. Before publishing product photos and text, make sure the brand or affiliate programme allows it. To support another store, add an object to `SITE_EXTRACTORS` in `extractors.ts`.
 
+## Own products, cart & Cash on Delivery
+
+Products come in two types, chosen when you click **Add product** in the admin:
+
+* **Affiliate product.** This works exactly as before: import from a URL or add manually, and the **Shop now** button redirects to the brand.
+* **Our own product.** Sold directly by dealox (`products.is_own_product = true`). It needs a **stock quantity** and is priced in EGP, and it has no external URL. Its product page shows a quantity selector, **Add to cart**, the stock status and "Free delivery · Pay cash on delivery".
+
+**Shopper flow:** cart (`/cart`, saved in the browser) → checkout (`/checkout`, guest only, Cash on Delivery only, email optional, Egyptian mobile numbers validated) → confirmation (`/order/<reference>`).
+
+**How orders are protected:** orders are created only by the `place_order()` database function. It:
+* reads prices and stock from the database and ignores anything the browser sends except product ids and quantities,
+* locks the product rows so two orders can't oversell,
+* writes the order, its items and the stock changes in one transaction,
+* returns the same order when the same checkout key is submitted again, so a double click never creates a second order,
+* limits each network to 10 orders per hour.
+
+Each order item stores a snapshot of the product's name, image and price, so editing a product later never changes past orders.
+
+**Admin → Orders:**
+* Search by order number, name or phone, and filter by status, payment status and date.
+* Summary cards show the number of orders, pending orders, total sales and the amount collected, and the sidebar shows a pending-orders badge.
+* The order page shows the customer, the full delivery address with a copy button, call and WhatsApp links, the items and the totals.
+* Order status (Pending → Confirmed → Processing → Shipped → Delivered / Cancelled) and payment status (Unpaid / Paid) are updated separately. Cancelling returns the items to stock, and re-opening takes them again.
+
+Customer details are visible only to admins (RLS), and visitors can't read or write orders directly.
+
 ## Smart prices
 
 Every reader reports the price it found and the evidence behind it. A price is only treated as the **original (before discount)** price when the store explicitly marks it as one:

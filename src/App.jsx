@@ -11,6 +11,9 @@ import ProductPage from './pages/ProductPage';
 import SearchPage from './pages/SearchPage';
 import NotFoundPage from './pages/NotFoundPage';
 import LegalPage from './pages/LegalPage';
+import CartPage from './pages/CartPage';
+import CheckoutPage from './pages/CheckoutPage';
+import OrderConfirmationPage from './pages/OrderConfirmationPage';
 import { Spinner } from './components/ui/States';
 import { trackPageView } from './lib/analytics';
 
@@ -71,6 +74,9 @@ export default function App() {
           <Route path="terms" element={<LegalPage key="terms" page="terms" />} />
           <Route path="affiliate-disclosure" element={<LegalPage key="affiliate" page="affiliate" />} />
           <Route path="contact" element={<LegalPage key="contact" page="contact" />} />
+          <Route path="cart" element={<CartPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="order/:reference" element={<OrderConfirmationPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

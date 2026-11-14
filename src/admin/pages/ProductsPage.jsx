@@ -25,6 +25,7 @@ export default function ProductsPage() {
     status: params.get('status') || '',
     brandId: params.get('brand') || '',
     categoryId: params.get('category') || '',
+    type: params.get('type') || '',
     sort: params.get('sort') || 'created_at',
     asc: params.get('dir') === 'asc',
     page: Number(params.get('page') || 0),
@@ -138,6 +139,11 @@ export default function ProductsPage() {
                 </option>
               ))}
             </select>
+            <select className="input lg:w-40" value={filters.type} onChange={(e) => setParam({ type: e.target.value })} aria-label={t('admin.products.filterType')}>
+              <option value="">{t('admin.products.filterType')}</option>
+              <option value="own">{t('admin.products.typeOwn')}</option>
+              <option value="affiliate">{t('admin.products.typeAffiliate')}</option>
+            </select>
             <select className="col-span-2 input sm:col-span-1 lg:w-48" value={filters.categoryId} onChange={(e) => setParam({ category: e.target.value })}>
               <option value="">{t('admin.products.filterCategory')}</option>
               {(categories.data ?? []).map((c) => (
@@ -163,7 +169,7 @@ export default function ProductsPage() {
           <div className="p-6">
             <EmptyState
               icon={Package}
-              title={filters.q || filters.status || filters.brandId || filters.categoryId ? t('admin.common.noResults') : t('admin.products.empty')}
+              title={filters.q || filters.status || filters.brandId || filters.categoryId || filters.type ? t('admin.common.noResults') : t('admin.products.empty')}
               text={t('admin.products.emptyHint')}
               action={
                 <Link to="/admin/products/new" className="btn-primary">
@@ -203,6 +209,13 @@ export default function ProductsPage() {
                         {pick(p, 'name')}
                       </Link>
                       <p className="mt-0.5 truncate font-mono text-[10px] text-ink-300" dir="ltr">/{p.slug}</p>
+                      {p.is_own_product ? (
+                        <span className={cn('mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1', p.stock_quantity > 0 ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-deal-50 text-deal-600 ring-deal-100')}>
+                          {t('admin.products.typeOwn')} · {p.stock_quantity > 0 ? t('admin.products.inStock', { n: p.stock_quantity }) : t('admin.products.outOfStock')}
+                        </span>
+                      ) : (
+                        <span className="mt-1 inline-flex rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-semibold text-ink-500 ring-1 ring-ink-100">{t('admin.products.typeAffiliate')}</span>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 text-ink-600">{p.brand ? pick(p.brand, 'name') : <span className="text-ink-300">—</span>}</td>
                     <td className="px-3 py-2.5 text-ink-600">{p.category ? pick(p.category, 'name') : <span className="text-ink-300">—</span>}</td>

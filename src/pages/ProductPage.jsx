@@ -14,6 +14,7 @@ import SectionHeader from '../components/ui/SectionHeader';
 import { DiscountBadge, ExpiryTag, PriceTag } from '../components/product/DealMeta';
 import { ErrorState } from '../components/ui/States';
 import NotFoundPage from './NotFoundPage';
+import OwnProductPurchase from '../components/product/OwnProductPurchase';
 
 export default function ProductPage() {
   const { slug } = useParams();
@@ -55,6 +56,8 @@ export default function ProductPage() {
   const saving = hasDiscount ? Number(p.original_price) - Number(p.discounted_price) : 0;
   const currentPrice = hasDiscount ? p.discounted_price : p.original_price;
   const shopLabel = brandName ? t('product.shopAt', { brand: brandName }) : t('product.shopNow');
+  // Sold directly by dealox → internal cart & Cash on Delivery; affiliate → external redirect.
+  const isOwn = !!p.is_own_product;
   const pageUrl = `${SITE_URL}/product/${p.slug}`;
 
   const jsonLd = {
@@ -72,7 +75,7 @@ export default function ProductPage() {
       priceCurrency: p.currency,
       price: Number(currentPrice),
       ...(p.deal_expires_at ? { priceValidUntil: p.deal_expires_at.slice(0, 10) } : {}),
-      availability: expired || !p.is_available ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+      availability: expired || !p.is_available || (p.is_own_product && !(p.stock_quantity > 0)) ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
       ...(hasDiscount
         ? { priceSpecification: { '@type': 'UnitPriceSpecification', priceType: 'https://schema.org/StrikethroughPrice', price: Number(p.original_price), priceCurrency: p.currency } }
         : {}),
@@ -185,7 +188,7 @@ export default function ProductPage() {
                   {p.brand.logo_url && <span className="text-sm font-semibold text-ink-700">{brandName}</span>}
                 </Link>
               ) : (
-                <span className="eyebrow">{t('common.independent')}</span>
+                <span className="eyebrow">{p.is_own_product ? t('cart.soldByDealox') : t('common.independent')}</span>
               )}
               <h1 className="mt-4 font-display text-[1.75rem] leading-tight text-ink-800 sm:text-4xl">{name}</h1>
 
@@ -246,13 +249,19 @@ export default function ProductPage() {
                   </div>
                 )}
 
-                <div className={cn('mt-6', shopUrl && 'hidden lg:block')}>
-                  <ShopButton />
-                </div>
-                <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-400">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
-                  {brandName ? t('product.redirectNote', { brand: brandName }) : t('product.redirectNoteGeneric')}
-                </p>
+                {isOwn ? (
+                  <OwnProductPurchase product={p} />
+                ) : (
+                  <>
+                    <div className={cn('mt-6', shopUrl && 'hidden lg:block')}>
+                      <ShopButton />
+                    </div>
+                    <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-400">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+                      {brandName ? t('product.redirectNote', { brand: brandName }) : t('product.redirectNoteGeneric')}
+                    </p>
+                  </>
+                )}
               </div>
 
               <div className="mt-6">
@@ -313,14 +322,14 @@ export default function ProductPage() {
       </div>
 
       {/* Mobile sticky buy bar */}
-      <div className={cn('fixed inset-x-0 bottom-0 z-30 border-t border-ink-100 bg-white/95 px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden', !shopUrl && 'hidden')}>
+      <div className={cn('fixed inset-x-0 bottom-0 z-30 border-t border-ink-100 bg-white/95 px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden', !shopUrl && !isOwn && 'hidden')}>
         <div className="flex items-center gap-3">
           <div className="min-w-0">
             <PriceTag product={p} size="sm" />
             {p.discount_percentage > 0 && <span className="text-[11px] font-bold text-deal-600">-{p.discount_percentage}%</span>}
           </div>
           <div className="flex-1">
-            <ShopButton className="btn py-3 text-sm" />
+            {isOwn ? <OwnProductPurchase product={p} compact /> : <ShopButton className="btn py-3 text-sm" />}
           </div>
         </div>
       </div>

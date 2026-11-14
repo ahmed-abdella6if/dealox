@@ -17,14 +17,16 @@ export async function getDashboardStats(days = 30) {
 // ------------------------------------------------------------------ products
 const ADMIN_PRODUCT_ROW = `id, slug, name_en, name_ar, currency, original_price, discounted_price, discount_percentage,
   cover_image_url, status, is_featured, is_available, deal_starts_at, deal_expires_at, created_at, updated_at,
-  view_count, click_count, source_type, brand_id, category_id,
+  view_count, click_count, source_type, brand_id, category_id, is_own_product, stock_quantity,
   brand:brands(id, name_en, name_ar, slug), category:categories(id, name_en, name_ar, slug)`;
 
-export async function listProducts({ q, status, brandId, categoryId, sort = 'created_at', asc = false, page = 0, pageSize = 20, deal } = {}) {
+export async function listProducts({ q, status, brandId, categoryId, type, sort = 'created_at', asc = false, page = 0, pageSize = 20, deal } = {}) {
   let query = supabase.from('products').select(ADMIN_PRODUCT_ROW, { count: 'exact' });
   const term = cleanSearch(q);
   if (term) query = query.or(`name_en.ilike.%${term}%,name_ar.ilike.%${term}%,sku.ilike.%${term}%,slug.ilike.%${term}%`);
   if (status) query = query.eq('status', status);
+  if (type === 'own') query = query.eq('is_own_product', true);
+  else if (type === 'affiliate') query = query.eq('is_own_product', false);
   if (brandId === 'none') query = query.is('brand_id', null);
   else if (brandId) query = query.eq('brand_id', brandId);
   if (categoryId === 'none') query = query.is('category_id', null);
@@ -212,3 +214,57 @@ export const importProductFromUrl = (url) => invokeImporter({ action: 'import', 
 export const mirrorImages = (urls) => invokeImporter({ action: 'mirror', urls });
 /** Parse product data captured in the admin's own browser (bookmark button or pasted page source). */
 export const parseCapturedPage = (url, html, images = []) => invokeImporter({ action: 'parse', url, html, images });
+
+// ------------------------------------------------------------------ orders (Cash on Delivery)
+const ORDER_ROW = 'id, reference, full_name, phone, city, total, currency, payment_method, payment_status, status, item_count, created_at';
+
+/** dateFrom / dateTo are YYYY-MM-DD strings (inclusive), interpreted in the admin's timezone. */
+function dateRange(dateFrom, dateTo) {
+  const from = dateFrom ? new Date(`${dateFrom}T00:00:00`).toISOString() : null;
+  const to = dateTo ? new Date(new Date(`${dateTo}T00:00:00`).getTime() + 864e5).toISOString() : null;
+  return { from, to };
+}
+
+export async function listOrders({ q, status, payment, dateFrom, dateTo, page = 0, pageSize = 20 } = {}) {
+  let query = supabase.from('orders').select(ORDER_ROW, { count: 'exact' });
+  const term = cleanSearch(q);
+  if (term) {
+    const digits = term.replace(/\D/g, '');
+    const ors = [`reference.ilike.%${term}%`, `full_name.ilike.%${term}%`];
+    if (digits.length >= 3) ors.push(`phone.ilike.%${digits.replace(/^(20|0020)/, '')}%`);
+    query = query.or(ors.join(','));
+  }
+  if (status) query = query.eq('status', status);
+  if (payment) query = query.eq('payment_status', payment);
+  const { from, to } = dateRange(dateFrom, dateTo);
+  if (from) query = query.gte('created_at', from);
+  if (to) query = query.lt('created_at', to);
+  query = query.order('created_at', { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
+  const { data, error, count } = await query;
+  throwIf(error);
+  return { items: data ?? [], count: count ?? 0 };
+}
+
+export async function getOrder(id) {
+  const { data, error } = await supabase.from('orders').select('*, items:order_items(*)').eq('id', id).maybeSingle();
+  throwIf(error);
+  if (data) data.items.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  return data;
+}
+
+export async function updateOrder(id, { status, paymentStatus } = {}) {
+  const { data, error } = await supabase.rpc('admin_update_order', {
+    p_order_id: id,
+    p_status: status ?? null,
+    p_payment_status: paymentStatus ?? null,
+  });
+  throwIf(error);
+  return data;
+}
+
+export async function ordersSummary({ dateFrom, dateTo } = {}) {
+  const { from, to } = dateRange(dateFrom, dateTo);
+  const { data, error } = await supabase.rpc('admin_orders_summary', { p_from: from, p_to: to });
+  throwIf(error);
+  return data;
+}

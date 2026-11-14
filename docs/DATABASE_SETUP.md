@@ -3,7 +3,7 @@
 All SQL lives in `supabase/migrations/`. Every file is plain PostgreSQL that runs
 as-is in the **Supabase SQL Editor**, and every file is safe to re-run.
 
-> The project `ddvhhnrjdqqelnznsuon` has **already been set up** with all twelve files.
+> The project `ddvhhnrjdqqelnznsuon` has **already been set up** with all thirteen files.
 > Follow this guide for a new environment (staging, a fresh project, a teammate's copy).
 
 ## Execution order
@@ -22,6 +22,7 @@ as-is in the **Supabase SQL Editor**, and every file is safe to re-run.
 | 10 | `20261112000010_translation_cache.sql` | Admin-only `translation_cache` table so a product's text is machine-translated only once |
 | 11 | `20261113000011_security_hardening.sql` | Anti-inflation for view/click tracking (hashed, daily-rotating network id + hourly caps), removes unused visitor write privileges, blocks protocol-relative promotion links |
 | 12 | `20261113000012_tracking_privacy_and_grants.sql` | Network fingerprint from `cf-connecting-ip` only (IPv6 grouped by /64), hourly purge of fingerprints older than 48 h, removes TRUNCATE from API roles |
+| 13 | `20261114000013_own_products_orders.sql` | Own (dealox-sold) products: `stock_quantity`; `orders` + `order_items` (guest checkout, Cash on Delivery, product snapshots); `place_order()` with server-side prices, stock locks, idempotency and rate limit; `admin_update_order()` (restock on cancel); `admin_orders_summary()` |
 
 Files 2–9 depend on file 1; 3, 4, 7, 8, 9 depend on 2 (`is_admin()`, triggers). Run them in numeric order.
 
