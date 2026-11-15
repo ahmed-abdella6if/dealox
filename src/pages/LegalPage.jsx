@@ -53,6 +53,18 @@ export default function LegalPage({ page }) {
             </div>
           )}
 
+          {page === 'returns' && (
+            <div className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold-200 bg-gold-50/60 px-5 py-4">
+              <div>
+                <p className="font-semibold text-ink-800">{t('returns.ctaTitle')}</p>
+                <p className="text-sm text-ink-500">{t('returns.ctaText')}</p>
+              </div>
+              <Link to="/returns" className="btn-primary btn-sm">
+                {t('returns.title')} <ArrowRight className="flip-rtl h-3.5 w-3.5" />
+              </Link>
+            </div>
+          )}
+
           <div className="space-y-8">
             {doc.sections.map((s) => (
               <section key={s.h}>

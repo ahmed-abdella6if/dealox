@@ -97,6 +97,11 @@ export default function OrderConfirmationPage() {
           </div>
         )}
 
+        <p className="mt-6 text-center text-xs text-ink-500">
+          {t('returns.confirmationNote')}{' '}
+          <Link to="/returns-policy" className="font-semibold underline underline-offset-2">{t('footer.returnsPolicy')}</Link>
+        </p>
+
         <div className="mt-8 flex justify-center">
           <Link to="/deals" className="btn-primary btn-lg">
             {t('cart.continue')}

@@ -132,6 +132,21 @@ Each order item stores a snapshot of the product's name, image and price, so edi
 
 Customer details are visible only to admins (RLS), and visitors can't read or write orders directly.
 
+## Returns, refunds & exchanges
+
+The policy lives at `/returns-policy` (EN/AR, in `src/content/legal.js`). It covers only products sold by dealox; partner-store purchases follow that store's own policy.
+
+**Customer flow (`/returns`):** customers have no accounts, so they enter their **order number + the mobile number** used at checkout. They then see the order, any earlier requests with their status (Under review / Approved / Rejected / Refunded, plus the refunded amount and method), and, if eligible, a form: items and quantities, Refund or Exchange, reason, details, and up to 5 photos.
+
+**Rules enforced in the database (`submit_return_request()`):**
+* The order must be Shipped or Delivered. "Changed my mind" and "Other" are allowed for 14 days after delivery, and defective / damaged / wrong / not-as-described products for 30 days. `orders.delivered_at` is set the first time an order is marked Delivered.
+* Quantities can't exceed what was ordered minus what is already requested (rejected requests give the quantity back).
+* A retry with the same key returns the same request. Each network gets 20 order lookups and 5 requests per hour, which also stops guessing order numbers.
+
+**Photos:** before uploading, the browser shrinks each photo to at most 1600 px JPEG, which also removes GPS/EXIF data. They go to the **private** `return-photos` bucket. A visitor can only add files to a request they created in the last hour, at most 5. Only admins can view them (through links that expire after 1 hour) or delete them.
+
+**Admin → Returns:** search by request/order number, name or phone; filter by status; see cards for pending, approved and refunded amounts, plus a sidebar badge. The request page shows the items, reason, photos and order. The admin sets the status, **refund amount, refund method** (cash, bank transfer, InstaPay, mobile wallet, other), refund reference and an internal note. **Refunded** requires an amount and a method, and the total refunded for an order can never exceed the order total. Stock is not changed automatically; adjust it in the product editor once a returned item is sellable again.
+
 ## Smart prices
 
 Every reader reports the price it found and the evidence behind it. A price is only treated as the **original (before discount)** price when the store explicitly marks it as one:

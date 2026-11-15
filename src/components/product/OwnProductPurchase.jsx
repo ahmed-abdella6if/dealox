@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Banknote, Check, Minus, Plus, ShoppingBag, Truck } from 'lucide-react';
+import { Banknote, Check, Minus, Plus, RotateCcw, ShoppingBag, Truck } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { MAX_QTY_PER_ITEM, useCart } from '../../lib/cart';
 import { useToast } from '../ui/Toast';
@@ -90,6 +90,10 @@ export default function OwnProductPurchase({ product, compact = false }) {
         </li>
         <li className="flex items-center gap-2.5">
           <Banknote className="h-4 w-4 shrink-0 text-gold-600" /> {t('cart.codNote')}
+        </li>
+        <li className="flex items-center gap-2.5">
+          <RotateCcw className="h-4 w-4 shrink-0 text-gold-600" />
+          <Link to="/returns-policy" className="underline-offset-2 hover:underline">{t('returns.productNote')}</Link>
         </li>
       </ul>
     </div>

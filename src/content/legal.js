@@ -1,7 +1,7 @@
 // General-purpose site policies for dealox (English + Arabic).
 // Plain, general wording — have them reviewed by a legal professional before relying on them.
 
-export const LEGAL_UPDATED = '2026-11-13';
+export const LEGAL_UPDATED = '2026-11-15';
 
 export const LEGAL_PAGES = {
   privacy: {
@@ -12,7 +12,7 @@ export const LEGAL_PAGES = {
       sections: [
         {
           h: 'Who we are',
-          p: ['dealox is a deals discovery website. We show offers and discounts from different brands and stores and link you to the retailer’s own website to buy. We do not sell products ourselves and we do not process payments.'],
+          p: ['dealox is a deals discovery website. We show offers and discounts from different brands and stores and link you to the retailer’s own website to buy. We also sell a selection of our own products (marked “Sold by dealox”), delivered in Egypt with cash on delivery. We do not process card payments.'],
         },
         {
           h: 'Information we collect',
@@ -22,6 +22,8 @@ export const LEGAL_PAGES = {
             '• Abuse prevention: to stop fake views and clicks, we combine your network (IP) address with a secret value and the current date and keep only the resulting one-way code — never the address itself. The code changes every day and is deleted after 48 hours.',
             '• Preferences: your chosen language is saved in your browser.',
             '• Newsletter: if you subscribe, we store your email address and preferred language so we can send you deals.',
+            '• Orders: when you buy a product sold by dealox, we store your name, mobile number, delivery address, optional email and the order details, to deliver the order and contact you about it.',
+            '• Returns: if you request a return or exchange, we store your request, reason and any photos you upload. Photos are private and visible only to our team.',
             '• Analytics: if enabled, we use Google Analytics to understand how the site is used. Google may set its own cookies; please see Google’s privacy policy for details.',
           ],
         },
@@ -64,7 +66,7 @@ export const LEGAL_PAGES = {
       sections: [
         {
           h: 'من نحن',
-          p: ['ديلوكس موقع لاكتشاف العروض. نعرض عروضاً وخصومات من علامات تجارية ومتاجر مختلفة، ونوجهك إلى موقع المتجر نفسه لإتمام الشراء. نحن لا نبيع المنتجات بأنفسنا ولا نعالج أي مدفوعات.'],
+          p: ['ديلوكس موقع لاكتشاف العروض. نعرض عروضاً وخصومات من علامات تجارية ومتاجر مختلفة، ونوجهك إلى موقع المتجر نفسه لإتمام الشراء. كما نبيع مجموعة من منتجاتنا الخاصة (المميزة بعبارة «يُباع بواسطة ديلوكس») مع التوصيل داخل مصر والدفع عند الاستلام. نحن لا نعالج مدفوعات البطاقات.'],
         },
         {
           h: 'المعلومات التي نجمعها',
@@ -74,6 +76,8 @@ export const LEGAL_PAGES = {
             '• منع إساءة الاستخدام: لمنع المشاهدات والنقرات المزيفة، نجمع عنوان شبكتك (IP) مع قيمة سرية وتاريخ اليوم ونحتفظ فقط بالرمز أحادي الاتجاه الناتج — وليس العنوان نفسه. يتغير هذا الرمز يومياً ويُحذف بعد 48 ساعة.',
             '• التفضيلات: تُحفظ اللغة التي تختارها في متصفحك.',
             '• النشرة البريدية: عند اشتراكك نحفظ بريدك الإلكتروني ولغتك المفضلة لإرسال العروض إليك.',
+            '• الطلبات: عند شراء منتج يبيعه ديلوكس نحفظ اسمك ورقم موبايلك وعنوان التوصيل وبريدك الإلكتروني (اختياري) وتفاصيل الطلب، لتوصيل الطلب والتواصل معك بشأنه.',
+            '• الاسترجاع: عند طلب استرجاع أو استبدال نحفظ طلبك وسببه وأي صور ترفعها. الصور خاصة ولا يراها إلا فريقنا.',
             '• التحليلات: عند تفعيلها نستخدم Google Analytics لفهم طريقة استخدام الموقع، وقد تضع Google ملفات تعريف الارتباط الخاصة بها؛ يُرجى مراجعة سياسة خصوصية Google لمزيد من التفاصيل.',
           ],
         },
@@ -120,7 +124,7 @@ export const LEGAL_PAGES = {
       sections: [
         {
           h: 'About the service',
-          p: ['dealox helps you discover deals and discounts from different brands and stores. All purchases are made on the retailer’s own website, under the retailer’s terms. dealox is not a party to any purchase, delivery, return or refund.'],
+          p: ['dealox helps you discover deals and discounts from different brands and stores. Purchases of partner deals are made on the retailer’s own website, under the retailer’s terms, and dealox is not a party to those purchases, deliveries, returns or refunds. Products marked “Sold by dealox” are sold and delivered by dealox and are covered by our Return, Refund & Exchange Policy.'],
         },
         {
           h: 'Prices and availability',
@@ -158,7 +162,7 @@ export const LEGAL_PAGES = {
       sections: [
         {
           h: 'عن الخدمة',
-          p: ['يساعدك ديلوكس على اكتشاف العروض والخصومات من علامات تجارية ومتاجر مختلفة. تتم جميع عمليات الشراء على موقع المتجر نفسه ووفق شروطه، وديلوكس ليس طرفاً في أي عملية شراء أو توصيل أو إرجاع أو استرداد.'],
+          p: ['يساعدك ديلوكس على اكتشاف العروض والخصومات من علامات تجارية ومتاجر مختلفة. تتم عمليات شراء عروض المتاجر الشريكة على موقع المتجر نفسه ووفق شروطه، وديلوكس ليس طرفاً في عمليات الشراء أو التوصيل أو الإرجاع أو الاسترداد الخاصة بها. أما المنتجات المميزة بعبارة «يُباع بواسطة ديلوكس» فيبيعها ديلوكس ويوصلها بنفسه، وتخضع لسياسة الاسترجاع والاسترداد والاستبدال الخاصة بنا.'],
         },
         {
           h: 'الأسعار والتوفر',
@@ -240,6 +244,87 @@ export const LEGAL_PAGES = {
     },
   },
 
+  returns: {
+    path: '/returns-policy',
+    en: {
+      title: 'Return, Refund & Exchange Policy',
+      intro: 'At DEALOX, customer satisfaction is our priority. We are committed to providing a transparent and reliable shopping experience. This policy applies to products sold and delivered by DEALOX (marked “Sold by dealox”). Products bought on a partner store’s website through our links follow that store’s own return policy.',
+      sections: [
+        {
+          h: '1. Returns',
+          p: ['Customers have the right to return purchased products within 14 days of receiving their order, without providing a reason, subject to the exceptions provided by Egyptian Consumer Protection Law No. 181 of 2018.'],
+        },
+        {
+          h: '2. Defective or Incorrect Products',
+          p: ['If a product is defective, damaged, or does not match its advertised specifications, customers have the right to request a return, replacement, or refund within the legally applicable period, including 30 days from receipt for defective or non-conforming products.'],
+        },
+        {
+          h: '3. Exchanges',
+          p: ['Customers may request an exchange subject to product availability and applicable legal provisions.'],
+        },
+        {
+          h: '4. Refunds',
+          p: ['Approved refunds will be processed through the original payment method, unless another method is agreed upon with the customer, within the applicable legal timeframe.'],
+        },
+        {
+          h: '5. Return Shipping',
+          p: [
+            'Return shipping costs will be determined according to applicable Egyptian consumer protection laws.',
+            'In cases involving defective, damaged, or incorrectly supplied products, DEALOX will bear the applicable return shipping costs.',
+          ],
+        },
+        {
+          h: '6. How to Request a Return',
+          p: [
+            'Submit your request online on the “Request a return” page using your order number and the mobile number you ordered with, or contact DEALOX customer service and provide:',
+            '• Order number.',
+            '• Product name.',
+            '• Reason for return or exchange.',
+            '• Supporting photos when relevant.',
+          ],
+        },
+        {
+          h: '7. Legal Compliance',
+          p: ['This policy is governed by the Egyptian Consumer Protection Law No. 181 of 2018 and its Executive Regulations. Nothing in this policy limits the customer’s statutory rights.'],
+        },
+      ],
+    },
+    ar: {
+      title: 'سياسة الاسترجاع والاسترداد والاستبدال',
+      intro: 'في DEALOX رضا عملائنا من أولوياتنا، ونحرص على توفير تجربة تسوق موثوقة وواضحة. تنطبق هذه السياسة على المنتجات التي تبيعها DEALOX وتوصلها بنفسها (المميزة بعبارة «يُباع بواسطة ديلوكس»). أما المنتجات التي تُشترى من موقع متجر شريك عبر روابطنا فتخضع لسياسة الاسترجاع الخاصة بذلك المتجر.',
+      sections: [
+        {
+          h: '1. الاسترجاع',
+          p: ['يحق للعميل استرجاع المنتجات خلال 14 يومًا من تاريخ استلام الطلب دون إبداء أسباب، مع مراعاة الاستثناءات القانونية.'],
+        },
+        {
+          h: '2. المنتجات المعيبة أو غير المطابقة',
+          p: ['في حالة استلام منتج به عيب أو تلف أو غير مطابق للمواصفات المعلنة، يحق للعميل طلب الاستبدال أو الاسترجاع أو استرداد المبلغ وفقًا للقانون، بما في ذلك مدة 30 يومًا للمنتجات المعيبة أو غير المطابقة.'],
+        },
+        {
+          h: '3. الاستبدال',
+          p: ['يمكن للعميل طلب استبدال المنتج وفقًا لتوافر المنتج البديل والأحكام القانونية المنظمة.'],
+        },
+        {
+          h: '4. استرداد الأموال',
+          p: ['يتم رد المبالغ المستحقة بنفس وسيلة الدفع المستخدمة عند الشراء، ما لم يتم الاتفاق على وسيلة أخرى، ووفقًا للمدد القانونية.'],
+        },
+        {
+          h: '5. مصاريف الشحن',
+          p: ['يتم تحديد مصاريف الشحن الخاصة بالاسترجاع وفقًا لقانون حماية المستهلك المصري. وتتحمل DEALOX مصاريف إعادة شحن المنتجات المعيبة أو التالفة أو المرسلة بالخطأ.'],
+        },
+        {
+          h: '6. كيفية طلب الاسترجاع',
+          p: ['لطلب الاسترجاع أو الاستبدال، يمكنك تقديم الطلب أونلاين من صفحة «طلب استرجاع» باستخدام رقم الطلب ورقم الموبايل المستخدم في الطلب، أو التواصل مع خدمة عملاء DEALOX وتقديم رقم الطلب واسم المنتج وسبب الطلب، مع إرفاق الصور عند الحاجة.'],
+        },
+        {
+          h: '7. الالتزام القانوني',
+          p: ['تخضع هذه السياسة لقانون حماية المستهلك المصري رقم 181 لسنة 2018 ولائحته التنفيذية، ولا يجوز تفسير أي بند فيها بما ينتقص من حقوق العميل القانونية.'],
+        },
+      ],
+    },
+  },
+
   contact: {
     path: '/contact',
     en: {
@@ -252,7 +337,7 @@ export const LEGAL_PAGES = {
         },
         {
           h: 'About orders',
-          p: ['dealox does not sell products directly. For questions about an order, delivery, returns or refunds, please contact the store where you made the purchase.'],
+          p: ['For products sold by dealox, message us with your order number, or request a return online on the “Request a return” page. For purchases made on a partner store’s website, please contact that store about delivery, returns or refunds.'],
         },
         {
           h: 'Brands and partners',
@@ -270,7 +355,7 @@ export const LEGAL_PAGES = {
         },
         {
           h: 'بخصوص الطلبات',
-          p: ['ديلوكس لا يبيع المنتجات مباشرة. للاستفسار عن طلب أو توصيل أو إرجاع أو استرداد، يُرجى التواصل مع المتجر الذي اشتريت منه.'],
+          p: ['للمنتجات التي يبيعها ديلوكس، راسلنا مع ذكر رقم الطلب، أو قدّم طلب استرجاع أونلاين من صفحة «طلب استرجاع». أما المشتريات التي تمت على موقع متجر شريك، فيُرجى التواصل مع ذلك المتجر بخصوص التوصيل أو الإرجاع أو الاسترداد.'],
         },
         {
           h: 'العلامات التجارية والشركاء',

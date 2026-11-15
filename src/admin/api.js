@@ -246,7 +246,7 @@ export async function listOrders({ q, status, payment, dateFrom, dateTo, page = 
 }
 
 export async function getOrder(id) {
-  const { data, error } = await supabase.from('orders').select('*, items:order_items(*)').eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('orders').select('*, items:order_items(*), returns:return_requests(id, reference, status, request_type, created_at)').eq('id', id).maybeSingle();
   throwIf(error);
   if (data) data.items.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   return data;
@@ -265,6 +265,71 @@ export async function updateOrder(id, { status, paymentStatus } = {}) {
 export async function ordersSummary({ dateFrom, dateTo } = {}) {
   const { from, to } = dateRange(dateFrom, dateTo);
   const { data, error } = await supabase.rpc('admin_orders_summary', { p_from: from, p_to: to });
+  throwIf(error);
+  return data;
+}
+
+// ------------------------------------------------------------------ returns & refunds
+const RETURN_ROW = `id, reference, status, request_type, reason, refund_amount, refund_method, created_at,
+  ord:orders!inner(id, reference, full_name, phone, currency), items:return_request_items(quantity)`;
+const RETURN_PHOTOS = 'return-photos';
+
+export async function listReturns({ q, status, page = 0, pageSize = 20 } = {}) {
+  let query = supabase.from('return_requests').select(RETURN_ROW, { count: 'exact' });
+  const term = cleanSearch(q);
+  if (term) {
+    if (/^rtn/i.test(term)) {
+      query = query.ilike('reference', `%${term}%`);
+    } else {
+      const digits = term.replace(/\D/g, '');
+      const ors = [`reference.ilike.%${term}%`, `full_name.ilike.%${term}%`];
+      if (digits.length >= 3) ors.push(`phone.ilike.%${digits.replace(/^(20|0020)/, '')}%`);
+      query = query.or(ors.join(','), { referencedTable: 'ord' });
+    }
+  }
+  if (status) query = query.eq('status', status);
+  query = query.order('created_at', { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
+  const { data, error, count } = await query;
+  throwIf(error);
+  return { items: data ?? [], count: count ?? 0 };
+}
+
+export async function getReturn(id) {
+  const { data, error } = await supabase
+    .from('return_requests')
+    .select('*, ord:orders(*), items:return_request_items(id, quantity, order_item:order_items(*))')
+    .eq('id', id)
+    .maybeSingle();
+  throwIf(error);
+  return data;
+}
+
+/** Private photos for a request, as short-lived signed URLs (admins only). */
+export async function getReturnPhotos(id) {
+  const { data, error } = await supabase.storage.from(RETURN_PHOTOS).list(id, { limit: 20, sortBy: { column: 'created_at', order: 'asc' } });
+  throwIf(error);
+  const paths = (data ?? []).filter((f) => f.id).map((f) => `${id}/${f.name}`);
+  if (!paths.length) return [];
+  const { data: signed, error: e2 } = await supabase.storage.from(RETURN_PHOTOS).createSignedUrls(paths, 3600);
+  throwIf(e2);
+  return (signed ?? []).filter((s) => s.signedUrl).map((s) => ({ path: s.path, url: s.signedUrl }));
+}
+
+export async function updateReturn(id, { status, refundAmount, refundMethod, refundReference, adminNote }) {
+  const { data, error } = await supabase.rpc('admin_update_return', {
+    p_id: id,
+    p_status: status,
+    p_refund_amount: refundAmount === '' || refundAmount === null || refundAmount === undefined ? null : Number(refundAmount),
+    p_refund_method: refundMethod || null,
+    p_refund_reference: refundReference || null,
+    p_admin_note: adminNote || null,
+  });
+  throwIf(error);
+  return data;
+}
+
+export async function returnsSummary() {
+  const { data, error } = await supabase.rpc('admin_returns_summary');
   throwIf(error);
   return data;
 }

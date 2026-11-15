@@ -73,6 +73,8 @@ export default function Footer() {
             </li>
             {[
               ['/contact', 'footer.contact'],
+              ['/returns', 'footer.requestReturn'],
+              ['/returns-policy', 'footer.returnsPolicy'],
               ['/privacy', 'footer.privacy'],
               ['/terms', 'footer.terms'],
               ['/affiliate-disclosure', 'footer.affiliateDisclosure'],

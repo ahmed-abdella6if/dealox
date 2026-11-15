@@ -9,6 +9,7 @@ import { ErrorState } from '../../components/ui/States';
 import { useToast } from '../../components/ui/Toast';
 import { GOVERNORATES } from '../../lib/egypt';
 import { ORDER_STATUSES, OrderStatusBadge, PaymentBadge } from './OrdersPage';
+import ReturnStatusBadge from '../../components/returns/ReturnStatusBadge';
 
 function Row({ label, value, dir }) {
   if (!value) return null;
@@ -156,6 +157,21 @@ export default function OrderDetailPage() {
               ))}
             </ul>
           </section>
+
+          {o.returns?.length > 0 && (
+            <section className="card p-5 sm:p-6">
+              <h2 className="mb-3 font-semibold text-ink-800">{t('admin.nav.returns')}</h2>
+              <ul className="divide-y divide-ink-100">
+                {o.returns.map((r) => (
+                  <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <Link to={`/admin/returns/${r.id}`} className="font-mono text-sm font-bold text-ink-800 hover:underline" dir="ltr">{r.reference}</Link>
+                    <span className="text-xs text-ink-500">{t(`returns.types.${r.request_type}`)} · {formatDate(r.created_at, { dateStyle: 'medium' })}</span>
+                    <ReturnStatusBadge status={r.status} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
         <div className="space-y-6">

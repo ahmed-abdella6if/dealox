@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BadgePercent, ExternalLink, Receipt, LayoutDashboard, LayoutGrid, LogOut, Mail, Megaphone, Menu, Package, PlusCircle, Store, X } from 'lucide-react';
+import { BadgePercent, ExternalLink, Receipt, RotateCcw, LayoutDashboard, LayoutGrid, LogOut, Mail, Megaphone, Menu, Package, PlusCircle, Store, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider';
 import { useAuth } from './auth';
 import { useQuery } from '@tanstack/react-query';
-import { ordersSummary } from './api';
+import { ordersSummary, returnsSummary } from './api';
 import Logo from '../components/ui/Logo';
 import { LanguageSwitcher } from '../components/layout/Header';
 import { cn } from '../lib/utils';
@@ -16,7 +16,10 @@ const GROUPS = [
   },
   {
     key: 'sales',
-    items: [{ to: '/admin/orders', key: 'orders', icon: Receipt }],
+    items: [
+      { to: '/admin/orders', key: 'orders', icon: Receipt },
+      { to: '/admin/returns', key: 'returns', icon: RotateCcw },
+    ],
   },
   {
     key: 'catalog',
@@ -42,7 +45,8 @@ export default function AdminLayout() {
   const { user, signOut } = useAuth();
   // Pending orders badge in the sidebar (refreshes every minute).
   const summary = useQuery({ queryKey: ['admin-orders-summary', '', ''], queryFn: () => ordersSummary(), refetchInterval: 60_000 });
-  const pending = summary.data?.pending ?? 0;
+  const returns = useQuery({ queryKey: ['admin-returns-summary'], queryFn: returnsSummary, refetchInterval: 60_000 });
+  const badges = { orders: summary.data?.pending ?? 0, returns: returns.data?.pending ?? 0 };
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -73,9 +77,9 @@ export default function AdminLayout() {
                 >
                   <Icon className="h-4 w-4" />
                   <span className="flex-1">{t(`admin.nav.${key}`)}</span>
-                  {key === 'orders' && pending > 0 && (
-                    <span className="rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-bold text-white" title={t('admin.orders.pendingOrders')} dir="ltr">
-                      {pending}
+                  {badges[key] > 0 && (
+                    <span className="rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-bold text-white" title={t(key === 'orders' ? 'admin.orders.pendingOrders' : 'admin.returns.pending')} dir="ltr">
+                      {badges[key]}
                     </span>
                   )}
                 </NavLink>
