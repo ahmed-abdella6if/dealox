@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /search
 
-Sitemap: https://dealox.vercel.app/sitemap.xml
+Sitemap: https://www.dealoxeg.com/sitemap.xml
