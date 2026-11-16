@@ -156,7 +156,9 @@ export default function ProductEditorPage() {
   const chooseType = (type) => {
     setProductType(type);
     if (type === 'own') {
-      update({ is_own_product: true, currency: 'EGP', source_type: 'manual', product_source_url: '', product_destination_url: '', affiliate_url: '' });
+      // Our own products default to the Dealox house brand.
+      const house = (brands.data ?? []).find((b) => b.slug === 'dealox');
+      update((f) => ({ is_own_product: true, currency: 'EGP', source_type: 'manual', product_source_url: '', product_destination_url: '', affiliate_url: '', brand_id: f.brand_id || house?.id || '' }));
       setMode('form');
       setShowForm(true);
     } else {

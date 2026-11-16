@@ -111,7 +111,7 @@ Images found this way stay linked to the store until you click **Save external i
 Products come in two types, chosen when you click **Add product** in the admin:
 
 * **Affiliate product.** This works exactly as before: import from a URL or add manually, and the **Shop now** button redirects to the brand.
-* **Our own product.** Sold directly by dealox (`products.is_own_product = true`). It needs a **stock quantity** and is priced in EGP, and it has no external URL. Its product page shows a quantity selector, **Add to cart**, the stock status and "Free delivery · Pay cash on delivery".
+* **Our own product.** Sold directly by dealox (`products.is_own_product = true`). It needs a **stock quantity** and is priced in EGP, and it has no external URL. New own products default to the **Dealox** brand, so they're listed on `/brands/dealox`. Its product page shows a quantity selector, **Add to cart**, the stock status and "Free delivery · Pay cash on delivery".
 
 **Shopper flow:** cart (`/cart`, saved in the browser) → checkout (`/checkout`, guest only, Cash on Delivery only, email optional, Egyptian mobile numbers validated) → confirmation (`/order/<reference>`).
 
@@ -139,7 +139,7 @@ The policy lives at `/returns-policy` (EN/AR, in `src/content/legal.js`). It cov
 **Customer flow (`/returns`):** customers have no accounts, so they enter their **order number + the mobile number** used at checkout. They then see the order, any earlier requests with their status (Under review / Approved / Rejected / Refunded, plus the refunded amount and method), and, if eligible, a form: items and quantities, Refund or Exchange, reason, details, and up to 5 photos.
 
 **Rules enforced in the database (`submit_return_request()`):**
-* The order must be Shipped or Delivered. "Changed my mind" and "Other" are allowed for 14 days after delivery, and defective / damaged / wrong / not-as-described products for 30 days. `orders.delivered_at` is set the first time an order is marked Delivered.
+* The order must be Shipped or Delivered. "Changed my mind" and "Other" are allowed for 3 days after delivery, and defective / damaged / wrong / not-as-described products for 7 days. `orders.delivered_at` is set the first time an order is marked Delivered.
 * Quantities can't exceed what was ordered minus what is already requested (rejected requests give the quantity back).
 * A retry with the same key returns the same request. Each network gets 20 order lookups and 5 requests per hour, which also stops guessing order numbers.
 

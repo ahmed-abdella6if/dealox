@@ -1,7 +1,7 @@
 // General-purpose site policies for dealox (English + Arabic).
 // Plain, general wording — have them reviewed by a legal professional before relying on them.
 
-export const LEGAL_UPDATED = '2026-11-15';
+export const LEGAL_UPDATED = '2026-11-16';
 
 export const LEGAL_PAGES = {
   privacy: {
@@ -252,11 +252,11 @@ export const LEGAL_PAGES = {
       sections: [
         {
           h: '1. Returns',
-          p: ['Customers have the right to return purchased products within 14 days of receiving their order, without providing a reason, subject to the exceptions provided by Egyptian Consumer Protection Law No. 181 of 2018.'],
+          p: ['Customers have the right to return purchased products within 3 days of receiving their order, without providing a reason.'],
         },
         {
           h: '2. Defective or Incorrect Products',
-          p: ['If a product is defective, damaged, or does not match its advertised specifications, customers have the right to request a return, replacement, or refund within the legally applicable period, including 30 days from receipt for defective or non-conforming products.'],
+          p: ['If a product is defective, damaged, or does not match its advertised specifications, customers have the right to request a return, replacement, or refund within 7 days of receiving their order.'],
         },
         {
           h: '3. Exchanges',
@@ -295,11 +295,11 @@ export const LEGAL_PAGES = {
       sections: [
         {
           h: '1. الاسترجاع',
-          p: ['يحق للعميل استرجاع المنتجات خلال 14 يومًا من تاريخ استلام الطلب دون إبداء أسباب، مع مراعاة الاستثناءات القانونية.'],
+          p: ['يحق للعميل استرجاع المنتجات خلال 3 أيام من تاريخ استلام الطلب دون إبداء أسباب.'],
         },
         {
           h: '2. المنتجات المعيبة أو غير المطابقة',
-          p: ['في حالة استلام منتج به عيب أو تلف أو غير مطابق للمواصفات المعلنة، يحق للعميل طلب الاستبدال أو الاسترجاع أو استرداد المبلغ وفقًا للقانون، بما في ذلك مدة 30 يومًا للمنتجات المعيبة أو غير المطابقة.'],
+          p: ['في حالة استلام منتج به عيب أو تلف أو غير مطابق للمواصفات المعلنة، يحق للعميل طلب الاستبدال أو الاسترجاع أو استرداد المبلغ خلال 7 أيام من تاريخ استلام الطلب.'],
         },
         {
           h: '3. الاستبدال',

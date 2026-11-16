@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 
 export const RETURN_BUCKET = 'return-photos';
 export const RETURN_REASONS = ['changed_mind', 'defective', 'damaged', 'wrong_item', 'not_as_described', 'other'];
-/** Reasons covered by the 30-day window (product problems). The rest use 14 days. */
+/** Reasons covered by the 7-day window (product problems). The rest use 3 days. */
 export const DEFECT_REASONS = ['defective', 'damaged', 'wrong_item', 'not_as_described'];
 export const RETURN_STATUSES = ['pending', 'approved', 'rejected', 'refunded'];
 export const REFUND_METHODS = ['cash', 'bank_transfer', 'instapay', 'mobile_wallet', 'other'];
