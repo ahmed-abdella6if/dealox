@@ -147,6 +147,15 @@ The policy lives at `/returns-policy` (EN/AR, in `src/content/legal.js`). It cov
 
 **Admin → Returns:** search by request/order number, name or phone; filter by status; see cards for pending, approved and refunded amounts, plus a sidebar badge. The request page shows the items, reason, photos and order. The admin sets the status, **refund amount, refund method** (cash, bank transfer, InstaPay, mobile wallet, other), refund reference and an internal note. **Refunded** requires an amount and a method, and the total refunded for an order can never exceed the order total. Stock is not changed automatically; adjust it in the product editor once a returned item is sellable again.
 
+## Men / Women / Kids subcategories
+
+Accessories, Fashion & Clothing and Shoes & Bags each have three gender subcategories. They are ordinary child categories (`categories.parent_id`) with `categories.gender` set to `men`, `women` or `kids`.
+
+* **URLs:** `/categories/accessories` shows everything in Accessories (its own products plus Men, Women and Kids) with **All · Men · Women · Kids** tabs. `/categories/accessories/men` shows only Men's Accessories. The older-style `/categories/accessories-men` redirects to the nested URL.
+* **Assigning products:** in the product editor, pick the main category, then **Men / Women / Kids / Not specified**. "Not specified" keeps the product on the main category only, so it appears under **All**. Existing products were not changed.
+* **Filters and search:** the Deals category filter lists each main category with its subcategories indented, and choosing a main category includes its subcategories. The admin products filter works the same way. Search, imports and the sitemap work as before; the sitemap uses the nested URLs.
+* **Adding more:** Admin → Categories → Add category → choose a parent and a **Gender section**. Each parent can have at most one Men, one Women and one Kids subcategory.
+
 ## Smart prices
 
 Every reader reports the price it found and the evidence behind it. A price is only treated as the **original (before discount)** price when the store explicitly marks it as one:

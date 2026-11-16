@@ -69,6 +69,7 @@ export default function App() {
           <Route path="brands/:slug" element={<BrandPage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="categories/:slug" element={<CategoryPage />} />
+          <Route path="categories/:slug/:gender" element={<CategoryPage />} />
           <Route path="product/:slug" element={<ProductPage />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="privacy" element={<LegalPage key="privacy" page="privacy" />} />

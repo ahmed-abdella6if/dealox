@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { slugify } from '../../lib/utils';
 import { saveCategory } from '../api';
+import { GENDERS, topLevelCategories } from '../../lib/categories';
 import { Field, ImageField, Modal, Toggle } from './ui';
 import { useToast } from '../../components/ui/Toast';
 import { CATEGORY_ICONS } from '../../components/ui/CategoryIcon';
@@ -17,6 +18,7 @@ const EMPTY = {
   icon: 'tag',
   image_url: '',
   parent_id: '',
+  gender: '',
   is_active: true,
   is_featured: true,
   sort_order: 0,
@@ -31,7 +33,7 @@ export default function CategoryForm({ open, category, categories = [], onClose,
 
   useEffect(() => {
     if (open) {
-      setForm({ ...EMPTY, ...(category || {}), parent_id: category?.parent_id || '' });
+      setForm({ ...EMPTY, ...(category || {}), parent_id: category?.parent_id || '', gender: category?.gender || '' });
       setErrors({});
     }
   }, [open, category]);
@@ -57,6 +59,7 @@ export default function CategoryForm({ open, category, categories = [], onClose,
         icon: form.icon || null,
         image_url: form.image_url || null,
         parent_id: form.parent_id || null,
+        gender: (form.parent_id && form.gender) || null,
         is_active: form.is_active,
         is_featured: form.is_featured,
         sort_order: Number(form.sort_order) || 0,
@@ -65,7 +68,7 @@ export default function CategoryForm({ open, category, categories = [], onClose,
       onSaved?.(saved);
       onClose();
     } catch (err) {
-      toast(err.message, 'error');
+      toast(/parent_gender/.test(err.message || '') ? t('admin.categories.genderTaken') : err.message, 'error');
     } finally {
       setBusy(false);
     }
@@ -101,7 +104,7 @@ export default function CategoryForm({ open, category, categories = [], onClose,
         <Field label={t('admin.categories.parent')}>
           <select className="input" value={form.parent_id} onChange={set('parent_id')}>
             <option value="">{t('admin.common.none')}</option>
-            {categories
+            {topLevelCategories(categories)
               .filter((c) => c.id !== category?.id)
               .map((c) => (
                 <option key={c.id} value={c.id}>
@@ -110,6 +113,16 @@ export default function CategoryForm({ open, category, categories = [], onClose,
               ))}
           </select>
         </Field>
+        {form.parent_id && (
+          <Field label={t('admin.categories.gender')} hint={t('admin.categories.genderHint')}>
+            <select className="input" value={form.gender || ''} onChange={set('gender')}>
+              <option value="">{t('admin.common.none')}</option>
+              {GENDERS.map((g) => (
+                <option key={g} value={g}>{t(`categories.gender.${g}`)}</option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label={t('admin.common.descEn')}>
           <textarea className="input min-h-[80px]" value={form.description_en || ''} onChange={set('description_en')} dir="ltr" />
         </Field>

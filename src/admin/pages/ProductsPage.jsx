@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Eye, ImageOff, Package, Pencil, PlusCircle, Power, Search, Trash2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
+import { categoryTree, withChildren } from '../../lib/categories';
 import { deleteProduct, listBrandsAdmin, listCategoriesAdmin, listProducts, updateProductFields } from '../api';
 import { ConfirmDialog, PageHeader, Pagination, StatusBadge } from '../components/ui';
 import { EmptyState, ErrorState } from '../../components/ui/States';
@@ -46,9 +47,16 @@ export default function ProductsPage() {
   const urlQ = params.get('q') || '';
   useEffect(() => setSearch((cur) => (cur.trim() === urlQ ? cur : urlQ)), [urlQ]);
 
-  const products = useQuery({ queryKey: ['admin-products', filters], queryFn: () => listProducts(filters), placeholderData: keepPreviousData });
   const brands = useQuery({ queryKey: ['admin-brands'], queryFn: listBrandsAdmin });
   const categories = useQuery({ queryKey: ['admin-categories'], queryFn: listCategoriesAdmin });
+  // Filtering by a main category also shows its Men / Women / Kids products.
+  const categoryIds = filters.categoryId && filters.categoryId !== 'none' && categories.data ? withChildren(categories.data, filters.categoryId) : undefined;
+  const products = useQuery({
+    queryKey: ['admin-products', filters, categoryIds],
+    queryFn: () => listProducts({ ...filters, categoryIds }),
+    placeholderData: keepPreviousData,
+    enabled: !filters.categoryId || filters.categoryId === 'none' || !!categories.data,
+  });
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['admin-products'] });
@@ -146,9 +154,9 @@ export default function ProductsPage() {
             </select>
             <select className="col-span-2 input sm:col-span-1 lg:w-48" value={filters.categoryId} onChange={(e) => setParam({ category: e.target.value })}>
               <option value="">{t('admin.products.filterCategory')}</option>
-              {(categories.data ?? []).map((c) => (
+              {categoryTree(categories.data ?? []).map(({ category: c, depth }) => (
                 <option key={c.id} value={c.id}>
-                  {pick(c, 'name')}
+                  {depth ? `   ${c.gender ? t(`categories.gender.${c.gender}`) : pick(c, 'name')}` : pick(c, 'name')}
                 </option>
               ))}
             </select>

@@ -11,6 +11,7 @@ import ImageManager from '../components/ImageManager';
 import BrandForm from '../components/BrandForm';
 import CategoryForm from '../components/CategoryForm';
 import { useToast } from '../../components/ui/Toast';
+import { categoryTree, genderChildren } from '../../lib/categories';
 import { ErrorState } from '../../components/ui/States';
 
 const CURRENCIES = ['EGP', 'USD', 'EUR', 'GBP', 'SAR', 'AED', 'KWD', 'QAR', 'BHD', 'OMR', 'JOD', 'MAD', 'TRY'];
@@ -117,6 +118,11 @@ export default function ProductEditorPage() {
 
   const brands = useQuery({ queryKey: ['admin-brands'], queryFn: listBrandsAdmin });
   const categories = useQuery({ queryKey: ['admin-categories'], queryFn: listCategoriesAdmin });
+  // Category = main category, optionally narrowed to its Men / Women / Kids subcategory.
+  const allCats = categories.data ?? [];
+  const selectedCat = allCats.find((c) => c.id === form.category_id);
+  const catMainId = selectedCat?.gender ? selectedCat.parent_id : form.category_id;
+  const catGenders = catMainId ? genderChildren(allCats, catMainId) : [];
   const product = useQuery({ queryKey: ['admin-product', id], queryFn: () => getProduct(id), enabled: isEdit });
 
   useEffect(() => {
@@ -862,19 +868,39 @@ export default function ProductEditorPage() {
                   </Field>
                   <Field label={t('admin.editor.category')}>
                     <div className="flex gap-2">
-                      <select className="input" value={form.category_id} onChange={set('category_id')}>
+                      <select className="input" value={catMainId} onChange={(e) => update({ category_id: e.target.value })}>
                         <option value="">{t('admin.editor.noCategory')}</option>
-                        {(categories.data ?? []).map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {pick(c, 'name')}
-                          </option>
-                        ))}
+                        {categoryTree(allCats)
+                          .filter(({ category: c }) => !c.gender)
+                          .map(({ category: c, depth }) => (
+                            <option key={c.id} value={c.id}>
+                              {depth ? `   ${pick(c, 'name')}` : pick(c, 'name')}
+                            </option>
+                          ))}
                       </select>
                       <button type="button" className="btn-outline shrink-0 px-3" onClick={() => setCategoryModal(true)} title={t('admin.editor.newCategory')} aria-label={t('admin.editor.newCategory')}>
                         <Plus className="h-4 w-4" />
                       </button>
                     </div>
                   </Field>
+                  {catGenders.length > 0 && (
+                    <Field label={t('admin.editor.gender')} hint={t('admin.editor.genderHint')}>
+                      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('admin.editor.gender')}>
+                        {[{ id: catMainId, key: '' }, ...catGenders.map((c) => ({ id: c.id, key: c.gender }))].map((o) => (
+                          <button
+                            key={o.key || 'all'}
+                            type="button"
+                            role="radio"
+                            aria-checked={form.category_id === o.id}
+                            onClick={() => update({ category_id: o.id })}
+                            className={cn('rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 transition', form.category_id === o.id ? 'bg-ink-700 text-white ring-ink-700' : 'bg-white text-ink-600 ring-ink-100 hover:ring-ink-300')}
+                          >
+                            {o.key ? t(`categories.gender.${o.key}`) : t('admin.editor.genderAny')}
+                          </button>
+                        ))}
+                      </div>
+                    </Field>
+                  )}
                 </div>
               </Section>
 

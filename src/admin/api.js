@@ -20,7 +20,7 @@ const ADMIN_PRODUCT_ROW = `id, slug, name_en, name_ar, currency, original_price,
   view_count, click_count, source_type, brand_id, category_id, is_own_product, stock_quantity,
   brand:brands(id, name_en, name_ar, slug), category:categories(id, name_en, name_ar, slug)`;
 
-export async function listProducts({ q, status, brandId, categoryId, type, sort = 'created_at', asc = false, page = 0, pageSize = 20, deal } = {}) {
+export async function listProducts({ q, status, brandId, categoryId, categoryIds, type, sort = 'created_at', asc = false, page = 0, pageSize = 20, deal } = {}) {
   let query = supabase.from('products').select(ADMIN_PRODUCT_ROW, { count: 'exact' });
   const term = cleanSearch(q);
   if (term) query = query.or(`name_en.ilike.%${term}%,name_ar.ilike.%${term}%,sku.ilike.%${term}%,slug.ilike.%${term}%`);
@@ -30,6 +30,7 @@ export async function listProducts({ q, status, brandId, categoryId, type, sort 
   if (brandId === 'none') query = query.is('brand_id', null);
   else if (brandId) query = query.eq('brand_id', brandId);
   if (categoryId === 'none') query = query.is('category_id', null);
+  else if (categoryIds?.length) query = query.in('category_id', categoryIds);
   else if (categoryId) query = query.eq('category_id', categoryId);
 
   const now = new Date().toISOString();

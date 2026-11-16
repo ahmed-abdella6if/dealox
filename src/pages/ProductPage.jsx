@@ -15,6 +15,7 @@ import { DiscountBadge, ExpiryTag, PriceTag } from '../components/product/DealMe
 import { ErrorState } from '../components/ui/States';
 import NotFoundPage from './NotFoundPage';
 import OwnProductPurchase from '../components/product/OwnProductPurchase';
+import { categoryPath } from '../lib/categories';
 
 export default function ProductPage() {
   const { slug } = useParams();
@@ -128,7 +129,13 @@ export default function ProductPage() {
         <Breadcrumbs
           items={[
             { label: t('common.home'), to: '/' },
-            ...(p.category ? [{ label: pick(p.category, 'name'), to: `/categories/${p.category.slug}` }] : [{ label: t('nav.deals'), to: '/deals' }]),
+            ...(p.category
+              ? [
+                  // Gender subcategory: Home › Accessories › Men › product
+                  ...(p.category.gender && p.category.parent ? [{ label: pick(p.category.parent, 'name'), to: `/categories/${p.category.parent.slug}` }] : []),
+                  { label: p.category.gender && p.category.parent ? t(`categories.gender.${p.category.gender}`) : pick(p.category, 'name'), to: categoryPath(p.category) },
+                ]
+              : [{ label: t('nav.deals'), to: '/deals' }]),
             { label: name },
           ]}
         />
@@ -282,7 +289,7 @@ export default function ProductPage() {
                   <>
                     <dt className="text-ink-400">{t('product.category')}</dt>
                     <dd className="font-medium text-ink-700">
-                      <Link to={`/categories/${p.category.slug}`} className="hover:underline">{pick(p.category, 'name')}</Link>
+                      <Link to={categoryPath(p.category)} className="hover:underline">{pick(p.category, 'name')}</Link>
                     </dd>
                   </>
                 )}
@@ -309,7 +316,7 @@ export default function ProductPage() {
 
         {(related.isLoading || (related.data?.items?.length ?? 0) > 0) && p.category_id && (
           <section className="mt-14">
-            <SectionHeader title={t('product.related')} to={p.category ? `/categories/${p.category.slug}` : '/deals'} />
+            <SectionHeader title={t('product.related')} to={p.category ? categoryPath(p.category) : '/deals'} />
             <ProductRail items={related.data?.items ?? []} loading={related.isLoading} />
           </section>
         )}

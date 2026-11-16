@@ -3,7 +3,7 @@
 import { supabase } from './supabase';
 
 export const BRAND_MINI = 'id, slug, name_en, name_ar, logo_url';
-export const CATEGORY_MINI = 'id, slug, name_en, name_ar, icon';
+export const CATEGORY_MINI = 'id, slug, name_en, name_ar, icon, gender, parent_id, parent:parent_id(id, slug, name_en, name_ar)';
 
 export const PRODUCT_CARD = `id, slug, name_en, name_ar, currency, original_price, discounted_price,
   discount_percentage, effective_price, cover_image_url, deal_starts_at, deal_expires_at, status,
@@ -35,6 +35,7 @@ export function cleanSearch(q = '') {
 export async function fetchDeals({
   brandId,
   categoryId,
+  categoryIds,
   sort = 'newest',
   minDiscount,
   minPrice,
@@ -49,7 +50,8 @@ export async function fetchDeals({
   let query = supabase.from('live_products').select(PRODUCT_CARD, { count: 'exact' });
 
   if (brandId) query = query.eq('brand_id', brandId);
-  if (categoryId) query = query.eq('category_id', categoryId);
+  if (categoryIds?.length) query = query.in('category_id', categoryIds);
+  else if (categoryId) query = query.eq('category_id', categoryId);
   if (featured) query = query.eq('is_featured', true);
   if (excludeId) query = query.neq('id', excludeId);
   if (minDiscount) query = query.gte('discount_percentage', Number(minDiscount));
@@ -129,7 +131,7 @@ export async function fetchBrandBySlug(slug) {
 export async function fetchCategories() {
   const { data, error } = await supabase
     .from('categories')
-    .select('id, slug, name_en, name_ar, description_en, description_ar, icon, image_url, is_featured, sort_order, parent_id')
+    .select('id, slug, name_en, name_ar, description_en, description_ar, icon, image_url, is_featured, sort_order, parent_id, gender')
     .eq('is_active', true)
     .order('sort_order')
     .order('name_en');

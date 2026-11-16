@@ -7,6 +7,7 @@ import SectionHeader from '../components/ui/SectionHeader';
 import BrandsMarquee from '../components/home/BrandsMarquee';
 import ProductGrid from '../components/product/ProductGrid';
 import { CategoryCard } from '../components/product/Cards';
+import { topLevelCategories } from '../lib/categories';
 import { EmptyState, ErrorState, GridSkeleton } from '../components/ui/States';
 
 /** One homepage block: heading, product grid, and a "View all" link. */
@@ -96,7 +97,7 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-              {categories.data.map((c) => (
+              {topLevelCategories(categories.data).map((c) => (
                 <CategoryCard key={c.id} category={c} stats={counts.data?.categories?.[c.id]} variant="compact" />
               ))}
             </div>

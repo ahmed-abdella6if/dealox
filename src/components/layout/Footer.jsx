@@ -6,6 +6,7 @@ import Logo from '../ui/Logo';
 import { LanguageSwitcher, SITE_PAGES } from './Header';
 import Newsletter from '../home/Newsletter';
 import { SOCIAL_LINKS } from '../../lib/social';
+import { topLevelCategories } from '../../lib/categories';
 
 const ICONS = { facebook: Facebook, instagram: Instagram };
 const SOCIAL = SOCIAL_LINKS.map((s) => ({ ...s, Icon: ICONS[s.key] || null }));
@@ -54,7 +55,7 @@ export default function Footer() {
         <div className="lg:col-span-3">
           <h4 className="mb-4 text-xs font-semibold uppercase tracking-widest text-gold-300">{t('nav.categories')}</h4>
           <ul className="space-y-2.5 text-sm">
-            {categories.slice(0, 8).map((c) => (
+            {topLevelCategories(categories).slice(0, 8).map((c) => (
               <li key={c.id}>
                 <Link to={`/categories/${c.slug}`} className="text-white/70 transition hover:text-white">
                   {pick(c, 'name')}

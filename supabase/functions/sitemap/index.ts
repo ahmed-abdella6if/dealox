@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
   const now = new Date().toISOString();
   const [brands, categories, products] = await Promise.all([
     supabase.from("brands").select("slug, updated_at").eq("is_active", true),
-    supabase.from("categories").select("slug, updated_at").eq("is_active", true),
+    supabase.from("categories").select("slug, updated_at, gender, parent:parent_id(slug)").eq("is_active", true),
     supabase
       .from("products")
       .select("slug, updated_at")
@@ -34,7 +34,13 @@ Deno.serve(async (req) => {
   const entries: { loc: string; lastmod?: string; priority: string; freq: string }[] = [
     ...STATIC_PATHS.map((p) => ({ loc: site + p, priority: p === "/" ? "1.0" : "0.8", freq: "daily" })),
     ...(brands.data ?? []).map((b) => ({ loc: `${site}/brands/${b.slug}`, lastmod: b.updated_at, priority: "0.7", freq: "daily" })),
-    ...(categories.data ?? []).map((c) => ({ loc: `${site}/categories/${c.slug}`, lastmod: c.updated_at, priority: "0.7", freq: "daily" })),
+    ...(categories.data ?? []).map((c: { slug: string; updated_at: string; gender: string | null; parent: { slug: string } | null }) => ({
+      // Men / Women / Kids subcategories live at /categories/<main>/<gender>
+      loc: c.gender && c.parent ? `${site}/categories/${c.parent.slug}/${c.gender}` : `${site}/categories/${c.slug}`,
+      lastmod: c.updated_at,
+      priority: "0.7",
+      freq: "daily",
+    })),
     ...(products.data ?? []).map((p) => ({ loc: `${site}/product/${p.slug}`, lastmod: p.updated_at, priority: "0.6", freq: "weekly" })),
   ];
 

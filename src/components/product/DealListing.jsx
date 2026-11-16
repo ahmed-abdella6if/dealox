@@ -5,6 +5,7 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { fetchDeals } from '../../lib/api';
 import { useBrands, useCategories } from '../../hooks/useCatalog';
+import { categoryTree, withChildren } from '../../lib/categories';
 import { cn } from '../../lib/utils';
 import ProductGrid from './ProductGrid';
 import { EmptyState, ErrorState, GridSkeleton, Spinner } from '../ui/States';
@@ -42,6 +43,8 @@ export default function DealListing({
 
   const brandId = brands.find((b) => b.slug === brandSlug)?.id;
   const categoryId = categories.find((c) => c.slug === categorySlug)?.id;
+  // A main category also includes its Men / Women / Kids subcategories.
+  const categoryIds = useMemo(() => withChildren(categories, categoryId), [categories, categoryId]);
   const waitingForLookup = (brandSlug && !brands.length) || (categorySlug && !categories.length);
 
   const query = useMemo(
@@ -51,10 +54,10 @@ export default function DealListing({
       minPrice: pmin || undefined,
       maxPrice: pmax || undefined,
       brandId: hideBrand ? undefined : brandId,
-      categoryId: hideCategory ? undefined : categoryId,
+      categoryIds: hideCategory || !categoryId ? undefined : categoryIds,
       ...fixed,
     }),
-    [sort, minDiscount, pmin, pmax, brandId, categoryId, hideBrand, hideCategory, fixed],
+    [sort, minDiscount, pmin, pmax, brandId, categoryId, categoryIds, hideBrand, hideCategory, fixed],
   );
 
   const result = useInfiniteQuery({
@@ -121,9 +124,9 @@ export default function DealListing({
           <span className="label lg:sr-only">{t('filters.category')}</span>
           <select value={categorySlug} onChange={(e) => update({ category: e.target.value })} className="input cursor-pointer rounded-full py-2 lg:w-48">
             <option value="">{t('filters.allCategories')}</option>
-            {categories.map((c) => (
+            {categoryTree(categories).map(({ category: c, depth }) => (
               <option key={c.id} value={c.slug}>
-                {pick(c, 'name')}
+                {depth ? `   ${c.gender ? t(`categories.gender.${c.gender}`) : pick(c, 'name')}` : pick(c, 'name')}
               </option>
             ))}
           </select>
