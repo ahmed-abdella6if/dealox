@@ -3,7 +3,7 @@
 All SQL lives in `supabase/migrations/`. Every file is plain PostgreSQL that runs
 as-is in the **Supabase SQL Editor**, and every file is safe to re-run.
 
-> The project `ddvhhnrjdqqelnznsuon` has **already been set up** with all sixteen files.
+> The project `ddvhhnrjdqqelnznsuon` has **already been set up** with all seventeen files.
 > Follow this guide for a new environment (staging, a fresh project, a teammate's copy).
 
 ## Execution order
@@ -26,6 +26,7 @@ as-is in the **Supabase SQL Editor**, and every file is safe to re-run.
 | 14 | `20261115000014_returns.sql` | Returns, refunds & exchanges: `return_requests` + `return_request_items`, `orders.delivered_at`; `return_lookup()` / `submit_return_request()` (order number + mobile, 14/30-day windows, quantity caps, idempotency, rate limits); private `return-photos` bucket (max 5 photos per request, admin-only viewing); `admin_update_return()` (refund amount ≤ order total) and `admin_returns_summary()` |
 | 15 | `20261116000015_gender_subcategories.sql` | Men / Women / Kids subcategories: `categories.gender`, one per gender per parent, nine children under Accessories, Fashion & Clothing and Shoes & Bags; `get_catalog_counts()` adds subcategory counts to the parent |
 | 16 | `20261116000016_dealox_brand_and_return_windows.sql` | Adds the **Dealox** house brand and assigns brand-less own products to it; return windows shortened to 3 days (any reason) / 7 days (defects) |
+| 17 | `20261118000017_offers_buy_x_get_y.sql` | **Offers** (Buy X Get Y): `offers` table (admin-managed, live ones public), `offer_discounts()` / `quote_cart()` (server-side discount calculation), `place_order()` now stores `orders.discount_total` + `orders.offers` and per-item `order_items.discount_amount` / `offer_id`; `admin_offer_stats()` |
 
 Files 2–9 depend on file 1; 3, 4, 7, 8, 9 depend on 2 (`is_admin()`, triggers). Run them in numeric order.
 

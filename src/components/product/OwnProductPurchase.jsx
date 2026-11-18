@@ -5,6 +5,8 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { MAX_QTY_PER_ITEM, useCart } from '../../lib/cart';
 import { useToast } from '../ui/Toast';
 import { cn, isDealLive } from '../../lib/utils';
+import { OfferBadge } from './OfferBadge';
+import { offerForProduct, useLiveOffers } from '../../lib/offers';
 
 /**
  * Purchase box for products sold directly by dealox (is_own_product).
@@ -15,6 +17,8 @@ export default function OwnProductPurchase({ product, compact = false }) {
   const toast = useToast();
   const cart = useCart();
   const [qty, setQty] = useState(1);
+  const { data: offers } = useLiveOffers();
+  const offer = offerForProduct(offers, product);
 
   const stock = Math.max(0, product.stock_quantity ?? 0);
   const inCart = cart.items.find((i) => i.id === product.id)?.qty ?? 0;
@@ -43,6 +47,14 @@ export default function OwnProductPurchase({ product, compact = false }) {
 
   return (
     <div className="mt-6 space-y-4">
+      {offer && (
+        <div className="rounded-2xl bg-deal-50 p-4 ring-1 ring-deal-100">
+          <OfferBadge offer={offer} size="lg" />
+          <p className="mt-2 text-sm text-deal-700">
+            {offer.applies_to === 'products' && offer.product_ids?.length === 1 ? t('offers.productHintSingle', { n: offer.buy_qty + offer.get_qty }) : t('offers.productHint', { n: offer.buy_qty + offer.get_qty })}
+          </p>
+        </div>
+      )}
       <p className={cn('flex items-center gap-2 text-sm font-semibold', !canBuy ? 'text-deal-600' : stock <= 5 ? 'text-gold-700' : 'text-emerald-700')}>
         <span className={cn('h-2 w-2 rounded-full', !canBuy ? 'bg-deal-500' : stock <= 5 ? 'bg-gold-500' : 'bg-emerald-500')} />
         {!canBuy ? t('cart.outOfStock') : stock <= 5 ? t('cart.onlyLeft', { n: stock }) : t('cart.inStock')}

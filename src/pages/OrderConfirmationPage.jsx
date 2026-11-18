@@ -4,6 +4,7 @@ import { Banknote, CheckCircle2, PhoneCall, Truck } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider';
 import { LAST_ORDER_KEY } from '../lib/orders';
 import Seo from '../components/ui/Seo';
+import { offerLabel } from '../lib/offers';
 
 /**
  * Shown after a successful order. Order data comes from the checkout response
@@ -72,7 +73,10 @@ export default function OrderConfirmationPage() {
                       {i.quantity} × {formatPrice(i.unit_price, currency)}
                     </p>
                   </div>
-                  <p className="text-sm font-semibold text-ink-800">{formatPrice(i.line_total, currency)}</p>
+                  <div className="text-end">
+                    {Number(i.discount) > 0 && <p className="text-[11px] text-ink-400 line-through">{formatPrice(i.line_total, currency)}</p>}
+                    <p className="text-sm font-semibold text-ink-800">{formatPrice(i.line_total - (Number(i.discount) || 0), currency)}</p>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -81,6 +85,15 @@ export default function OrderConfirmationPage() {
                 <dt className="text-ink-500">{t('cart.subtotalPlain')}</dt>
                 <dd>{formatPrice(order.subtotal, currency)}</dd>
               </div>
+              {Number(order.discount) > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-ink-500">
+                    {t('offers.discount')}
+                    {order.offers?.length > 0 && <span className="block text-xs text-ink-400">{order.offers.map((o) => offerLabel(o, t, pick)).join(' · ')}</span>}
+                  </dt>
+                  <dd className="font-semibold text-deal-600">−{formatPrice(order.discount, currency)}</dd>
+                </div>
+              )}
               <div className="flex justify-between">
                 <dt className="text-ink-500">{t('cart.shipping')}</dt>
                 <dd className="font-semibold text-emerald-700">{t('cart.free')} ({formatPrice(0, currency)})</dd>

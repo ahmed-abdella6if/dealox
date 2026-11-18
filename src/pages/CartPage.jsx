@@ -8,6 +8,8 @@ import Seo from '../components/ui/Seo';
 import PageHero from '../components/ui/PageHero';
 import { EmptyState, Spinner } from '../components/ui/States';
 import { cn } from '../lib/utils';
+import { useCartQuote } from '../lib/offers';
+import { CartOfferHints, OfferBadge } from '../components/product/OfferBadge';
 
 /** Re-reads prices, stock and availability for everything in the cart. */
 export function useCartSync() {
@@ -48,6 +50,8 @@ export default function CartPage() {
   const cart = useCart();
   const navigate = useNavigate();
   const { loading, problems } = useCartSync();
+  const quote = useCartQuote(cart.items);
+  const total = Math.max(0, cart.subtotal - quote.discount);
 
   const currency = cart.items[0]?.currency || 'EGP';
 
@@ -90,6 +94,7 @@ export default function CartPage() {
                       <p className="mt-1 text-sm text-ink-500">
                         {formatPrice(item.price, item.currency)} <span className="text-xs text-ink-300">{t('cart.each')}</span>
                       </p>
+                      {quote.lineOffer(item.id) && <OfferBadge offer={quote.lineOffer(item.id)} className="mt-1.5 self-start" />}
                       {issue && (
                         <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-deal-600">
                           <AlertTriangle className="h-3.5 w-3.5" /> {issue}
@@ -105,7 +110,10 @@ export default function CartPage() {
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                        <p className="font-bold text-ink-800">{formatPrice(item.price * item.qty, item.currency)}</p>
+                        <div className="text-end">
+                          {quote.lineDiscount(item.id) > 0 && <p className="text-xs text-ink-400 line-through">{formatPrice(item.price * item.qty, item.currency)}</p>}
+                          <p className="font-bold text-ink-800">{formatPrice(item.price * item.qty - quote.lineDiscount(item.id), item.currency)}</p>
+                        </div>
                       </div>
                     </div>
                   </li>
@@ -121,15 +129,22 @@ export default function CartPage() {
                     <dt className="text-ink-500">{t('cart.subtotal', { n: cart.count })}</dt>
                     <dd className="font-medium text-ink-800">{formatPrice(cart.subtotal, currency)}</dd>
                   </div>
+                  {quote.discount > 0 && (
+                    <div className="flex justify-between">
+                      <dt className="text-ink-500">{t('offers.discount')}</dt>
+                      <dd className="font-semibold text-deal-600">−{formatPrice(quote.discount, currency)}</dd>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <dt className="text-ink-500">{t('cart.shipping')}</dt>
                     <dd className="font-semibold text-emerald-700">{t('cart.free')} ({formatPrice(0, currency)})</dd>
                   </div>
                   <div className="flex justify-between border-t border-ink-100 pt-3 text-base">
                     <dt className="font-semibold text-ink-800">{t('cart.total')}</dt>
-                    <dd className="font-bold text-ink-800">{formatPrice(cart.total, currency)}</dd>
+                    <dd className="font-bold text-ink-800">{formatPrice(total, currency)}</dd>
                   </div>
                 </dl>
+                <CartOfferHints quote={quote} currency={currency} />
                 {problems.length > 0 && <p className="rounded-xl bg-deal-50 px-3 py-2 text-xs font-medium text-deal-700">{t('cart.fixProblems')}</p>}
                 <button type="button" className="btn-primary btn-lg w-full" disabled={loading || problems.length > 0} onClick={() => navigate('/checkout')}>
                   {loading ? <Spinner /> : null} {t('cart.checkout')} <ArrowRight className="flip-rtl h-4 w-4" />

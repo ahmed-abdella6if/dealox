@@ -9,6 +9,8 @@ import Seo from '../components/ui/Seo';
 import PageHero from '../components/ui/PageHero';
 import { useCartSync } from './CartPage';
 import { cn } from '../lib/utils';
+import { useCartQuote } from '../lib/offers';
+import { CartOfferHints } from '../components/product/OfferBadge';
 
 const KEY_STORAGE = 'dealox-checkout-key';
 
@@ -48,6 +50,8 @@ export default function CheckoutPage() {
   const cart = useCart();
   const navigate = useNavigate();
   const { loading, problems } = useCartSync();
+  const quote = useCartQuote(cart.items);
+  const total = Math.max(0, cart.subtotal - quote.discount);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -221,7 +225,10 @@ export default function CheckoutPage() {
                     <span className="absolute -end-1 -top-1 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-ink-700 px-1 text-[10px] font-bold text-white" dir="ltr">{i.qty}</span>
                   </div>
                   <p className="line-clamp-2 min-w-0 flex-1 text-sm text-ink-700">{pick(i, 'name')}</p>
-                  <p className="text-sm font-semibold text-ink-800">{formatPrice(i.price * i.qty, i.currency)}</p>
+                  <div className="text-end">
+                    {quote.lineDiscount(i.id) > 0 && <p className="text-[11px] text-ink-400 line-through">{formatPrice(i.price * i.qty, i.currency)}</p>}
+                    <p className="text-sm font-semibold text-ink-800">{formatPrice(i.price * i.qty - quote.lineDiscount(i.id), i.currency)}</p>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -230,19 +237,26 @@ export default function CheckoutPage() {
                 <dt className="text-ink-500">{t('cart.subtotal', { n: cart.count })}</dt>
                 <dd className="font-medium">{formatPrice(cart.subtotal, currency)}</dd>
               </div>
+              {quote.discount > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-ink-500">{t('offers.discount')}</dt>
+                  <dd className="font-semibold text-deal-600">−{formatPrice(quote.discount, currency)}</dd>
+                </div>
+              )}
               <div className="flex justify-between">
                 <dt className="text-ink-500">{t('cart.shipping')}</dt>
                 <dd className="font-semibold text-emerald-700">{t('cart.free')} ({formatPrice(0, currency)})</dd>
               </div>
               <div className="flex justify-between border-t border-ink-100 pt-3 text-base">
                 <dt className="font-semibold text-ink-800">{t('cart.total')}</dt>
-                <dd className="font-bold text-ink-800">{formatPrice(cart.total, currency)}</dd>
+                <dd className="font-bold text-ink-800">{formatPrice(total, currency)}</dd>
               </div>
               <div className="flex justify-between text-xs">
                 <dt className="text-ink-500">{t('checkout.payment')}</dt>
                 <dd className="font-semibold text-ink-700">{t('checkout.cod')}</dd>
               </div>
             </dl>
+            <CartOfferHints quote={quote} currency={currency} />
             {(formError || problems.length > 0) && (
               <p className="flex items-start gap-2 rounded-xl bg-deal-50 px-3 py-2.5 text-sm font-medium text-deal-700" role="alert">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {formError || t('cart.fixProblems')}
@@ -255,7 +269,7 @@ export default function CheckoutPage() {
             )}
             <button type="submit" className="btn-primary btn-lg w-full" disabled={submitting || loading || problems.length > 0}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-              {submitting ? t('checkout.placing') : t('checkout.placeOrder', { total: formatPrice(cart.total, currency) })}
+              {submitting ? t('checkout.placing') : t('checkout.placeOrder', { total: formatPrice(total, currency) })}
             </button>
             <p className="flex items-center justify-center gap-1.5 text-xs text-ink-400">
               <Truck className="h-3.5 w-3.5" /> {t('cart.freeDelivery')}

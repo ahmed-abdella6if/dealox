@@ -9,6 +9,7 @@ import { ErrorState } from '../../components/ui/States';
 import { useToast } from '../../components/ui/Toast';
 import { GOVERNORATES } from '../../lib/egypt';
 import { ORDER_STATUSES, OrderStatusBadge, PaymentBadge } from './OrdersPage';
+import { offerLabel } from '../../lib/offers';
 import ReturnStatusBadge from '../../components/returns/ReturnStatusBadge';
 
 function Row({ label, value, dir }) {
@@ -152,7 +153,11 @@ export default function OrderDetailPage() {
                     {i.sku && <p className="font-mono text-[10px] text-ink-400" dir="ltr">{i.sku}</p>}
                     <p className="text-xs text-ink-500" dir="ltr">{i.quantity} × {formatPrice(i.unit_price, o.currency)}</p>
                   </div>
-                  <p className="font-semibold text-ink-800">{formatPrice(i.line_total, o.currency)}</p>
+                  <div className="text-end">
+                    {Number(i.discount_amount) > 0 && <p className="text-xs text-ink-400 line-through">{formatPrice(i.line_total, o.currency)}</p>}
+                    <p className="font-semibold text-ink-800">{formatPrice(i.line_total - (Number(i.discount_amount) || 0), o.currency)}</p>
+                    {Number(i.discount_amount) > 0 && <p className="text-[11px] font-semibold text-deal-600">{t('offers.discount')} −{formatPrice(i.discount_amount, o.currency)}</p>}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -180,6 +185,15 @@ export default function OrderDetailPage() {
               <h2 className="mb-3 font-semibold text-ink-800">{t('cart.summary')}</h2>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between"><dt className="text-ink-500">{t('cart.subtotalPlain')}</dt><dd>{formatPrice(o.subtotal, o.currency)}</dd></div>
+                {Number(o.discount_total) > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-ink-500">
+                      {t('offers.discount')}
+                      {o.offers?.length > 0 && <span className="block text-xs text-ink-400">{o.offers.map((x) => offerLabel(x, t, pick)).join(' · ')}</span>}
+                    </dt>
+                    <dd className="font-semibold text-deal-600">−{formatPrice(o.discount_total, o.currency)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between"><dt className="text-ink-500">{t('cart.shipping')}</dt><dd className="font-semibold text-emerald-700">{formatPrice(o.shipping_fee, o.currency)}</dd></div>
                 <div className="flex justify-between border-t border-ink-100 pt-2 text-base"><dt className="font-semibold">{t('cart.total')}</dt><dd className="font-bold">{formatPrice(o.total, o.currency)}</dd></div>
                 <div className="flex justify-between text-xs"><dt className="text-ink-500">{t('checkout.payment')}</dt><dd className="font-semibold">{t('checkout.cod')}</dd></div>

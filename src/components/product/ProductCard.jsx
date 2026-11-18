@@ -4,11 +4,15 @@ import { ArrowUpRight, ImageOff } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { cn } from '../../lib/utils';
 import { DiscountBadge, ExpiryTag, PriceTag } from './DealMeta';
+import { OfferBadge } from './OfferBadge';
+import { offerForProduct, useLiveOffers } from '../../lib/offers';
 
 function ProductCard({ product, className, priority = false }) {
   const { pick, t } = useI18n();
   const [loaded, setLoaded] = useState(false);
   const [broken, setBroken] = useState(false);
+  const { data: offers } = useLiveOffers();
+  const offer = offerForProduct(offers, product);
   const name = pick(product, 'name');
   const brandName = product.brand ? pick(product.brand, 'name') : null;
   const isNew = Date.now() - new Date(product.created_at).getTime() < 3 * 864e5;
@@ -44,8 +48,9 @@ function ProductCard({ product, className, priority = false }) {
             </span>
           )}
         </div>
-        <div className="absolute inset-x-2 bottom-2 flex justify-start">
+        <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-end justify-between gap-1">
           <ExpiryTag expiresAt={product.deal_expires_at} compact />
+          <OfferBadge offer={offer} className="ms-auto" />
         </div>
       </div>
       <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-3 sm:px-2">

@@ -151,6 +151,45 @@ export async function deletePromotion(id) {
   throwIf(error);
 }
 
+// ------------------------------------------------------------------ offers (Buy X Get Y)
+export async function listOffersAdmin() {
+  const { data, error } = await supabase.from('offers').select('*').order('priority', { ascending: false }).order('created_at', { ascending: false });
+  throwIf(error);
+  return data ?? [];
+}
+
+export async function saveOffer(offer) {
+  const { id, created_at, updated_at, ...fields } = offer;
+  const q = id ? supabase.from('offers').update(fields).eq('id', id) : supabase.from('offers').insert(fields);
+  const { data, error } = await q.select().single();
+  throwIf(error);
+  return data;
+}
+
+export async function deleteOffer(id) {
+  const { error } = await supabase.from('offers').delete().eq('id', id);
+  throwIf(error);
+}
+
+/** { [offerId]: { orders, discount } } — cancelled orders excluded. */
+export async function offerStats() {
+  const { data, error } = await supabase.rpc('admin_offer_stats');
+  throwIf(error);
+  return data ?? {};
+}
+
+/** Own products for the offer product picker. */
+export async function listOwnProductsMini() {
+  const { data, error } = await supabase
+    .from('products')
+    .select('id, slug, name_en, name_ar, cover_image_url, status, category_id, discounted_price, original_price')
+    .eq('is_own_product', true)
+    .order('name_en')
+    .limit(1000);
+  throwIf(error);
+  return data ?? [];
+}
+
 // ------------------------------------------------------------------ subscribers
 export async function listSubscribers() {
   const { data, error } = await supabase.from('newsletter_subscribers').select('*').order('created_at', { ascending: false }).limit(5000);

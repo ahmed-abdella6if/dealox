@@ -147,6 +147,19 @@ The policy lives at `/returns-policy` (EN/AR, in `src/content/legal.js`). It cov
 
 **Admin → Returns:** search by request/order number, name or phone; filter by status; see cards for pending, approved and refunded amounts, plus a sidebar badge. The request page shows the items, reason, photos and order. The admin sets the status, **refund amount, refund method** (cash, bank transfer, InstaPay, mobile wallet, other), refund reference and an internal note. **Refunded** requires an amount and a method, and the total refunded for an order can never exceed the order total. Stock is not changed automatically; adjust it in the product editor once a returned item is sellable again.
 
+## Offers: Buy X Get Y
+
+**Admin → Offers** creates deals such as *Buy 1 Get 1 Free* or *Buy 2 Get 2*, for products sold by dealox only:
+
+* **Buy** and **Get** quantities (1–10 each); the extra items are **free** or a **% off**.
+* Applies to **all our products**, **chosen products**, or **chosen categories** (a main category includes its Men / Women / Kids sections).
+* Optional start / end dates, an on/off switch and a priority (when a product is in two live offers, the higher priority wins).
+* Each card shows how many orders used the offer and how much discount was given.
+
+**How the discount is calculated:** items under the same offer can be mixed. They are sorted by price (highest first) and grouped in sets of Buy + Get; in each *full* set the cheapest Get items are discounted. The database does this in `offer_discounts()`, used both for the cart preview (`quote_cart()`) and for the real order (`place_order()`), so the browser never decides a discount. Each order stores the discount per item and a snapshot of the offers used, so editing or deleting an offer never changes past orders. The returns screen suggests refunds based on what the customer actually paid.
+
+Shoppers see the offer badge on product cards and product pages, and the cart / checkout show the discount, plus how many more items unlock the offer.
+
 ## Men / Women / Kids subcategories
 
 Accessories, Fashion & Clothing and Shoes & Bags each have three gender subcategories. They are ordinary child categories (`categories.parent_id`) with `categories.gender` set to `men`, `women` or `kids`.

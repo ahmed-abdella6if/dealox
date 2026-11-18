@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BadgePercent, ExternalLink, Receipt, RotateCcw, LayoutDashboard, LayoutGrid, LogOut, Mail, Megaphone, Menu, Package, PlusCircle, Store, X } from 'lucide-react';
+import { BadgePercent, ExternalLink, Gift, Receipt, RotateCcw, LayoutDashboard, LayoutGrid, LogOut, Mail, Megaphone, Menu, Package, PlusCircle, Store, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider';
 import { useAuth } from './auth';
 import { useQuery } from '@tanstack/react-query';
@@ -19,6 +19,7 @@ const GROUPS = [
     items: [
       { to: '/admin/orders', key: 'orders', icon: Receipt },
       { to: '/admin/returns', key: 'returns', icon: RotateCcw },
+      { to: '/admin/offers', key: 'offers', icon: Gift },
     ],
   },
   {

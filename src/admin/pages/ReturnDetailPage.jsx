@@ -40,7 +40,10 @@ export default function ReturnDetailPage() {
 
   const o = r.ord;
   const currency = o.currency;
-  const itemsValue = r.items.reduce((a, i) => a + Number(i.order_item.unit_price) * i.quantity, 0);
+  // What the customer actually paid per unit (offer discounts spread over the line).
+  const paidUnit = (oi) => (Number(oi.line_total) - (Number(oi.discount_amount) || 0)) / (oi.quantity || 1);
+  const itemsValue = Math.round(r.items.reduce((a, i) => a + paidUnit(i.order_item) * i.quantity, 0) * 100) / 100;
+  const hasOfferDiscount = r.items.some((i) => Number(i.order_item.discount_amount) > 0);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const dirty =
     form.status !== r.status ||
@@ -127,6 +130,7 @@ export default function ReturnDetailPage() {
               <span className="text-ink-500">{t('admin.returns.itemsValue')}</span>
               <span className="font-bold text-ink-800">{formatPrice(itemsValue, currency)}</span>
             </p>
+            {hasOfferDiscount && <p className="mt-1 text-end text-[11px] text-deal-600">{t('offers.refundNote')}</p>}
           </section>
 
           <section className="card p-5 sm:p-6">
