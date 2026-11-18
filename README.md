@@ -153,6 +153,7 @@ The policy lives at `/returns-policy` (EN/AR, in `src/content/legal.js`). It cov
 
 * **Buy** and **Get** quantities (1–10 each); the extra items are **free** or a **% off**.
 * Applies to **all our products**, **chosen products**, or **chosen categories** (a main category includes its Men / Women / Kids sections).
+* **Also show on affiliate products** (off by default): affiliate products are bought on the brand's website, so dealox can't discount them. With this on, they show the offer as a label that says the brand applies it on its own site. Use it only when the brand is really running that offer.
 * Optional start / end dates, an on/off switch and a priority (when a product is in two live offers, the higher priority wins).
 * Each card shows how many orders used the offer and how much discount was given.
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Gift, Loader2, Pencil, PlusCircle, Search, Trash2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
-import { deleteOffer, listCategoriesAdmin, listOffersAdmin, listOwnProductsMini, offerStats, saveOffer } from '../api';
+import { deleteOffer, listCategoriesAdmin, listOfferProductsMini, listOffersAdmin, offerStats, saveOffer } from '../api';
 import { ConfirmDialog, Field, Modal, PageHeader, Toggle } from '../components/ui';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useToast } from '../../components/ui/Toast';
@@ -21,6 +21,7 @@ const EMPTY = {
   applies_to: 'all',
   product_ids: [],
   category_ids: [],
+  include_affiliate: false,
   is_active: true,
   starts_at: '',
   ends_at: '',
@@ -49,7 +50,11 @@ function OfferForm({ open, offer, onClose, onSaved }) {
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
-  const products = useQuery({ queryKey: ['admin-own-products-mini'], queryFn: listOwnProductsMini, enabled: open });
+  const products = useQuery({
+    queryKey: ['admin-offer-products', form.include_affiliate],
+    queryFn: () => listOfferProductsMini(form.include_affiliate),
+    enabled: open,
+  });
   const categories = useQuery({ queryKey: ['admin-categories'], queryFn: listCategoriesAdmin, enabled: open });
 
   useEffect(() => {
@@ -107,6 +112,7 @@ function OfferForm({ open, offer, onClose, onSaved }) {
         applies_to: form.applies_to,
         product_ids: form.applies_to === 'products' ? form.product_ids : [],
         category_ids: form.applies_to === 'categories' ? form.category_ids : [],
+        include_affiliate: !!form.include_affiliate,
         is_active: form.is_active,
         starts_at: fromLocalInput(form.starts_at),
         ends_at: fromLocalInput(form.ends_at),
@@ -212,7 +218,8 @@ function OfferForm({ open, offer, onClose, onSaved }) {
                       <input type="checkbox" className="h-4 w-4 accent-ink-700" checked={form.product_ids.includes(p.id)} onChange={() => toggleIn('product_ids', p.id)} />
                       <span className="h-10 w-8 shrink-0 overflow-hidden rounded bg-cream-200">{p.cover_image_url && <img src={p.cover_image_url} alt="" className="h-full w-full object-cover" />}</span>
                       <span className="min-w-0 flex-1 truncate text-sm text-ink-700">{pick(p, 'name')}</span>
-                      <span className="shrink-0 text-xs text-ink-400">{formatPrice(p.discounted_price ?? p.original_price, 'EGP')}</span>
+                      {!p.is_own_product && <span className="shrink-0 rounded bg-gold-50 px-1.5 text-[10px] font-semibold text-gold-700">{p.brand ? pick(p.brand, 'name') : t('admin.offers.affiliate')}</span>}
+                      <span className="shrink-0 text-xs text-ink-400">{formatPrice(p.discounted_price ?? p.original_price, p.currency || 'EGP')}</span>
                       {p.status !== 'active' && <span className="shrink-0 rounded bg-ink-50 px-1.5 text-[10px] text-ink-500">{p.status}</span>}
                     </label>
                   </li>
@@ -234,8 +241,13 @@ function OfferForm({ open, offer, onClose, onSaved }) {
             </ul>
           )}
           {form.applies_to === 'categories' && <p className="mt-1.5 text-xs text-ink-400">{t('admin.offers.categoriesHint')}</p>}
-          {form.applies_to === 'all' && <p className="mt-1.5 text-xs text-ink-400">{t('admin.offers.allHint')}</p>}
+          {form.applies_to === 'all' && <p className="mt-1.5 text-xs text-ink-400">{form.include_affiliate ? t('admin.offers.allHintAffiliate') : t('admin.offers.allHint')}</p>}
         </fieldset>
+
+        <div className={cn('rounded-2xl p-4 ring-1', form.include_affiliate ? 'bg-gold-50 ring-gold-200' : 'bg-white ring-ink-100')}>
+          <Toggle checked={!!form.include_affiliate} onChange={(v) => setForm((f) => ({ ...f, include_affiliate: v }))} label={t('admin.offers.includeAffiliate')} />
+          <p className="mt-2 text-xs leading-relaxed text-ink-500">{t('admin.offers.includeAffiliateHint')}</p>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('admin.offers.startsAt')}>
@@ -335,6 +347,7 @@ export default function OffersPage() {
                 </div>
                 {(o.name_en || o.name_ar) && <p className="mt-2 text-xs text-ink-400">{offerLabel({ ...o, name_en: '', name_ar: '' }, t)}</p>}
                 <p className="mt-2 line-clamp-2 text-sm text-ink-600">{scopeText(o)}</p>
+                {o.include_affiliate && <p className="mt-1 text-xs font-medium text-gold-700">{t('admin.offers.alsoAffiliate')}</p>}
                 {(o.starts_at || o.ends_at) && (
                   <p className="mt-1 text-xs text-ink-400">
                     {o.starts_at ? formatDate(o.starts_at) : '…'} → {o.ends_at ? formatDate(o.ends_at) : '…'}

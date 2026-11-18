@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from './supabase';
 
-const OFFER_FIELDS = 'id, name_en, name_ar, buy_qty, get_qty, get_discount_percent, applies_to, product_ids, category_ids, priority, starts_at, ends_at, created_at';
+const OFFER_FIELDS = 'id, name_en, name_ar, buy_qty, get_qty, get_discount_percent, applies_to, product_ids, category_ids, include_affiliate, priority, starts_at, ends_at, created_at';
 
 /** Live offers only (RLS hides inactive / scheduled / ended ones from visitors). */
 export async function fetchLiveOffers() {
@@ -18,17 +18,23 @@ export async function fetchLiveOffers() {
 
 export const useLiveOffers = () => useQuery({ queryKey: ['offers'], queryFn: fetchLiveOffers, staleTime: 60_000 });
 
-/** Same rule as live_offer_for() in the database: highest priority, then newest. Own products only. */
+/**
+ * Same rule as live_offer_for() in the database: highest priority, then newest.
+ * Own products: real discount in the cart. Affiliate products: only offers marked
+ * include_affiliate, shown as a label (the brand applies it on its own website).
+ */
 export function offerForProduct(offers, product) {
-  if (!product?.is_own_product || !offers?.length) return null;
+  if (!product || !offers?.length) return null;
+  const own = !!product.is_own_product;
   const catId = product.category_id ?? product.category?.id ?? null;
   const parentId = product.category?.parent_id ?? null;
   return (
     offers.find(
       (o) =>
-        o.applies_to === 'all' ||
+        (own || o.include_affiliate) &&
+        (o.applies_to === 'all' ||
         (o.applies_to === 'products' && o.product_ids?.includes(product.id)) ||
-        (o.applies_to === 'categories' && catId && (o.category_ids?.includes(catId) || (parentId && o.category_ids?.includes(parentId)))),
+        (o.applies_to === 'categories' && catId && (o.category_ids?.includes(catId) || (parentId && o.category_ids?.includes(parentId))))),
     ) || null
   );
 }

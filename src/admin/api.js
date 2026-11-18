@@ -178,14 +178,16 @@ export async function offerStats() {
   return data ?? {};
 }
 
-/** Own products for the offer product picker. */
-export async function listOwnProductsMini() {
-  const { data, error } = await supabase
+/** Products for the offer product picker (own products first; affiliate ones too when asked). */
+export async function listOfferProductsMini(includeAffiliate = false) {
+  let q = supabase
     .from('products')
-    .select('id, slug, name_en, name_ar, cover_image_url, status, category_id, discounted_price, original_price')
-    .eq('is_own_product', true)
+    .select('id, slug, name_en, name_ar, cover_image_url, status, category_id, currency, discounted_price, original_price, is_own_product, brand:brands(name_en, name_ar)')
+    .order('is_own_product', { ascending: false })
     .order('name_en')
-    .limit(1000);
+    .limit(2000);
+  if (!includeAffiliate) q = q.eq('is_own_product', true);
+  const { data, error } = await q;
   throwIf(error);
   return data ?? [];
 }

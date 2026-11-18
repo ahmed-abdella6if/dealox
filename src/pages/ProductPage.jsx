@@ -15,6 +15,8 @@ import { DiscountBadge, ExpiryTag, PriceTag } from '../components/product/DealMe
 import { ErrorState } from '../components/ui/States';
 import NotFoundPage from './NotFoundPage';
 import OwnProductPurchase from '../components/product/OwnProductPurchase';
+import { OfferBadge } from '../components/product/OfferBadge';
+import { offerForProduct, useLiveOffers } from '../lib/offers';
 import { categoryPath } from '../lib/categories';
 
 export default function ProductPage() {
@@ -38,6 +40,7 @@ export default function ProductPage() {
     { enabled: !!p?.category_id },
   );
   const fromBrand = useDeals({ brandId: p?.brand_id, excludeId: p?.id, sort: 'discount', pageSize: 10 }, { enabled: !!p?.brand_id });
+  const { data: offers } = useLiveOffers();
 
   const images = useMemo(() => {
     if (!p) return [];
@@ -52,6 +55,7 @@ export default function ProductPage() {
 
   const name = pick(p, 'name');
   const brandName = p.brand ? pick(p.brand, 'name') : null;
+  const affiliateOffer = !p.is_own_product ? offerForProduct(offers, p) : null;
   const description = pick(p, 'description');
   const hasDiscount = p.discounted_price !== null && Number(p.discounted_price) < Number(p.original_price);
   const saving = hasDiscount ? Number(p.original_price) - Number(p.discounted_price) : 0;
@@ -260,6 +264,14 @@ export default function ProductPage() {
                   <OwnProductPurchase product={p} />
                 ) : (
                   <>
+                    {affiliateOffer && (
+                      <div className="mt-6 rounded-2xl bg-deal-50 p-4 ring-1 ring-deal-100">
+                        <OfferBadge offer={affiliateOffer} size="lg" />
+                        <p className="mt-2 text-sm text-deal-700">
+                          {brandName ? t('offers.affiliateNote', { brand: brandName }) : t('offers.affiliateNoteGeneric')}
+                        </p>
+                      </div>
+                    )}
                     <div className={cn('mt-6', shopUrl && 'hidden lg:block')}>
                       <ShopButton />
                     </div>
