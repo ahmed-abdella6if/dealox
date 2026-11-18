@@ -37,7 +37,7 @@ export default function HomePage() {
   const categories = useCategories();
   const counts = useCatalogCounts();
 
-  const featured = useDeals({ featured: true, sort: 'popular', pageSize: 8 });
+  const featured = useDeals({ featured: true, sort: 'newest', pageSize: 8 });
   const newest = useDeals({ sort: 'newest', sinceDays: 14, pageSize: 4 });
   const best = useDeals({ sort: 'discount', minDiscount: 30, pageSize: 4 });
   const popular = useDeals({ sort: 'popular', pageSize: 8 });
