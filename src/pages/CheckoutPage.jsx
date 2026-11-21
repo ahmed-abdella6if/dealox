@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AlertTriangle, Banknote, Loader2, Lock, Truck } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider';
 import { useCart } from '../lib/cart';
+import VariantText from '../components/product/VariantText';
 import { LAST_ORDER_KEY, placeOrder } from '../lib/orders';
 import { GOVERNORATES, normalizeEgyptMobile } from '../lib/egypt';
 import Seo from '../components/ui/Seo';
@@ -127,11 +128,14 @@ export default function CheckoutPage() {
       product_unavailable: t('checkout.errUnavailable', { name }),
       too_many_orders: t('checkout.errTooMany'),
       empty_cart: t('cart.empty'),
+      choose_color: t('checkout.errOptions', { name }),
+      choose_size: t('checkout.errOptions', { name }),
+      invalid_variant: t('checkout.errOptions', { name }),
     };
     if (res.code === 'invalid_phone') setErrors((x) => ({ ...x, phone: messages.invalid_phone }));
     if (res.code === 'invalid_email') setErrors((x) => ({ ...x, email: messages.invalid_email }));
     if (res.code === 'missing_field' && res.field) setErrors((x) => ({ ...x, [res.field]: messages.missing_field }));
-    if (res.code === 'insufficient_stock' && item) cart.setQty(item.id, Math.max(1, res.available || 1));
+    if (res.code === 'insufficient_stock' && item) cart.setQty(item.key, Math.max(1, res.available || 1));
     setFormError(messages[res.code] || t('checkout.errGeneric'));
   };
 
@@ -219,15 +223,18 @@ export default function CheckoutPage() {
             <h2 className="font-display text-xl text-ink-800">{t('cart.summary')}</h2>
             <ul className="max-h-72 space-y-3 overflow-y-auto">
               {cart.items.map((i) => (
-                <li key={i.id} className="flex items-center gap-3">
+                <li key={i.key} className="flex items-center gap-3">
                   <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-cream-200">
                     {i.image && <img src={i.image} alt="" className="h-full w-full object-cover" />}
                     <span className="absolute -end-1 -top-1 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-ink-700 px-1 text-[10px] font-bold text-white" dir="ltr">{i.qty}</span>
                   </div>
-                  <p className="line-clamp-2 min-w-0 flex-1 text-sm text-ink-700">{pick(i, 'name')}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-sm text-ink-700">{pick(i, 'name')}</p>
+                    <VariantText color={i.color} size={i.size} className="text-[11px] text-ink-400" />
+                  </div>
                   <div className="text-end">
-                    {quote.lineDiscount(i.id) > 0 && <p className="text-[11px] text-ink-400 line-through">{formatPrice(i.price * i.qty, i.currency)}</p>}
-                    <p className="text-sm font-semibold text-ink-800">{formatPrice(i.price * i.qty - quote.lineDiscount(i.id), i.currency)}</p>
+                    {quote.lineDiscount(i.key) > 0 && <p className="text-[11px] text-ink-400 line-through">{formatPrice(i.price * i.qty, i.currency)}</p>}
+                    <p className="text-sm font-semibold text-ink-800">{formatPrice(i.price * i.qty - quote.lineDiscount(i.key), i.currency)}</p>
                   </div>
                 </li>
               ))}

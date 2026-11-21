@@ -92,7 +92,18 @@ export function useCartQuote(items) {
       clearTimeout(id);
     };
   }, [key]);
-  const lineDiscount = (productId) => Number(quote.lines.find((l) => l.product_id === productId)?.discount) || 0;
+  const productDiscount = (productId) => Number(quote.lines.find((l) => l.product_id === productId)?.discount) || 0;
+  // A product can have several lines (colors / sizes): spread its discount over them in order.
+  const byKey = new Map();
+  const left = new Map();
+  for (const i of items) {
+    if (i.unavailable) continue;
+    if (!left.has(i.id)) left.set(i.id, productDiscount(i.id));
+    const take = Math.min(left.get(i.id), i.price * i.qty);
+    left.set(i.id, left.get(i.id) - take);
+    byKey.set(i.key, Math.round(take * 100) / 100);
+  }
+  const lineDiscount = (key) => byKey.get(key) || 0;
   const lineOffer = (productId) => {
     const oid = quote.lines.find((l) => l.product_id === productId)?.offer_id;
     return oid ? quote.offers.find((o) => o.id === oid) || null : null;

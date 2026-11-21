@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { calcDiscount, cn, fromLocalInput, hostOf, isValidUrl, slugify, toLocalInput } from '../../lib/utils';
 import { getProduct, importProductFromUrl, listBrandsAdmin, listCategoriesAdmin, parseCapturedPage, removeStoragePaths, saveProduct, translateProduct } from '../api';
 import BrowserCapture, { readCaptureFromHash } from '../components/BrowserCapture';
-import { Field, PageHeader, TagInput, Toggle } from '../components/ui';
+import { Field, ImageField, PageHeader, TagInput, Toggle } from '../components/ui';
 import ImageManager from '../components/ImageManager';
 import BrandForm from '../components/BrandForm';
 import CategoryForm from '../components/CategoryForm';
@@ -65,7 +65,7 @@ function fromProduct(p) {
     compare_price: p.discounted_price !== null && p.discounted_price !== undefined ? (p.original_price ?? '') : '',
     images: (p.images || []).map((i) => ({ url: i.url, storage_path: i.storage_path })),
     sizes: (p.sizes || []).map((s) => s.label),
-    colors: (p.colors || []).map((c) => ({ name_en: c.name_en, name_ar: c.name_ar || '', hex: c.hex || '' })),
+    colors: (p.colors || []).map((c) => ({ name_en: c.name_en, name_ar: c.name_ar || '', hex: c.hex || '', image_url: c.image_url || '' })),
     deal_starts_at: toLocalInput(p.deal_starts_at),
     deal_expires_at: toLocalInput(p.deal_expires_at),
     brand_id: p.brand_id || '',
@@ -395,7 +395,9 @@ export default function ProductEditorPage() {
       const saved = await saveProduct(payload);
       // Clean up storage files removed from this product
       const keep = new Set(form.images.map((i) => i.storage_path).filter(Boolean));
-      const removed = originalPaths.current.filter((p) => !keep.has(p));
+      // …but never a file a color still uses as its photo.
+      const colorUrls = form.colors.map((c) => c.image_url).filter(Boolean);
+      const removed = originalPaths.current.filter((p) => !keep.has(p) && !colorUrls.some((u) => u.includes(p)));
       if (removed.length) removeStoragePaths(removed).catch(() => {});
       originalPaths.current = [...keep];
 
@@ -762,7 +764,8 @@ export default function ProductEditorPage() {
                   <span className="label">{t('admin.editor.colors')}</span>
                   <div className="space-y-2">
                     {form.colors.map((c, i) => (
-                      <div key={i} className="flex flex-wrap items-center gap-2">
+                      <div key={i} className="rounded-2xl p-3 ring-1 ring-ink-100">
+                      <div className="flex flex-wrap items-center gap-2">
                         <input
                           type="color"
                           value={/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : '#cccccc'}
@@ -777,9 +780,37 @@ export default function ProductEditorPage() {
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
+                      <div className="mt-3">
+                        <p className="mb-2 text-xs font-medium text-ink-500">{t('admin.editor.colorPhoto')}</p>
+                        <ImageField
+                          value={c.image_url || ''}
+                          onChange={(url) => update((f) => ({ colors: f.colors.map((x, k) => (k === i ? { ...x, image_url: url || '' } : x)) }))}
+                          folder="products"
+                          aspect="aspect-[4/5]"
+                        />
+                        {form.images?.length > 0 && (
+                          <div className="mt-2">
+                            <p className="mb-1 text-[11px] text-ink-400">{t('admin.editor.colorPhotoPick')}</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {form.images.map((img) => (
+                                <button
+                                  key={img.url}
+                                  type="button"
+                                  onClick={() => update((f) => ({ colors: f.colors.map((x, k) => (k === i ? { ...x, image_url: img.url } : x)) }))}
+                                  className={cn('h-12 w-10 overflow-hidden rounded-lg ring-2 transition', c.image_url === img.url ? 'ring-ink-700' : 'ring-transparent opacity-70 hover:opacity-100')}
+                                  aria-label={t('admin.editor.colorPhotoPick')}
+                                >
+                                  <img src={img.url} alt="" className="h-full w-full object-cover" />
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      </div>
                     ))}
                   </div>
-                  <button type="button" className="btn-outline btn-sm mt-3" onClick={() => update((f) => ({ colors: [...f.colors, { name_en: '', name_ar: '', hex: '' }] }))}>
+                  <button type="button" className="btn-outline btn-sm mt-3" onClick={() => update((f) => ({ colors: [...f.colors, { name_en: '', name_ar: '', hex: '', image_url: '' }] }))}>
                     <Plus className="h-3.5 w-3.5" /> {t('admin.editor.addColor')}
                   </button>
                 </div>

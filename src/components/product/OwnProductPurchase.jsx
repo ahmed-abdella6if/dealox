@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Banknote, Check, Minus, Plus, RotateCcw, ShoppingBag, Truck } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
-import { MAX_QTY_PER_ITEM, useCart } from '../../lib/cart';
+import { MAX_QTY_PER_ITEM, productQty, useCart } from '../../lib/cart';
 import { useToast } from '../ui/Toast';
 import { cn, isDealLive } from '../../lib/utils';
 import { OfferBadge } from './OfferBadge';
@@ -12,7 +12,7 @@ import { offerForProduct, useLiveOffers } from '../../lib/offers';
  * Purchase box for products sold directly by dealox (is_own_product).
  * Affiliate products never render this — they keep the external Shop Now button.
  */
-export default function OwnProductPurchase({ product, compact = false }) {
+export default function OwnProductPurchase({ product, compact = false, color = null, size = null, onMissingOptions }) {
   const { t } = useI18n();
   const toast = useToast();
   const cart = useCart();
@@ -21,14 +21,16 @@ export default function OwnProductPurchase({ product, compact = false }) {
   const offer = offerForProduct(offers, product);
 
   const stock = Math.max(0, product.stock_quantity ?? 0);
-  const inCart = cart.items.find((i) => i.id === product.id)?.qty ?? 0;
-  const canBuy = isDealLive(product) && stock > 0;
+  const inCart = productQty(cart.items, product.id);
+  const noSizeLeft = product.sizes?.length > 0 && !product.sizes.some((s) => s.is_available);
+  const canBuy = isDealLive(product) && stock > 0 && !noSizeLeft;
   const maxQty = Math.max(0, Math.min(stock, MAX_QTY_PER_ITEM) - inCart);
 
   const addToCart = () => {
     if (!canBuy || maxQty < 1) return;
+    if (onMissingOptions?.()) return;
     const n = Math.min(qty, maxQty);
-    cart.add(product, n);
+    cart.add(product, n, { color, size });
     toast(t('cart.added', { n }), 'success');
     setQty(1);
   };

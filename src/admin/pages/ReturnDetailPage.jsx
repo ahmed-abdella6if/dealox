@@ -9,6 +9,7 @@ import { ErrorState } from '../../components/ui/States';
 import { useToast } from '../../components/ui/Toast';
 import ReturnStatusBadge from '../../components/returns/ReturnStatusBadge';
 import { REFUND_METHODS, RETURN_STATUSES } from '../../lib/returns';
+import VariantText from '../../components/product/VariantText';
 import { OrderStatusBadge } from './OrdersPage';
 
 export default function ReturnDetailPage() {
@@ -117,6 +118,7 @@ export default function ReturnDetailPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm font-medium text-ink-800">{pick({ name_en: i.order_item.product_name_en, name_ar: i.order_item.product_name_ar }, 'name')}</p>
+                    <VariantText colorEn={i.order_item.color_name_en} colorAr={i.order_item.color_name_ar} size={i.order_item.size_label} className="text-xs font-semibold text-ink-600" />
                     <p className="text-xs text-ink-500" dir="ltr">
                       {i.quantity} × {formatPrice(i.order_item.unit_price, currency)}
                       <span className="text-ink-300"> · {t('admin.returns.ordered', { n: i.order_item.quantity })}</span>

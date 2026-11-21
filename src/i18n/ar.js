@@ -163,6 +163,11 @@ const ar = {
     empty: 'لا توجد أقسام بعد',
   },
   product: {
+    colorLabel: 'اللون',
+    sizeLabel: 'المقاس',
+    chooseColor: 'من فضلك اختر اللون.',
+    chooseSize: 'من فضلك اختر المقاس.',
+    chooseBoth: 'من فضلك اختر اللون والمقاس.',
     shopAt: 'اذهب إلى {brand}',
     shopNow: 'تسوق الآن',
     redirectNote: 'ستكمل عملية الشراء على الموقع الرسمي لـ {brand}.',
@@ -230,6 +235,8 @@ const ar = {
   },
 
   cart: {
+    chooseOptions: 'اختر اللون / المقاس لهذا المنتج',
+    chooseNow: 'اختر',
     title: 'سلة التسوق',
     addToCart: 'أضف إلى السلة',
     added: 'تمت إضافة {n} إلى سلتك',
@@ -263,6 +270,7 @@ const ar = {
     fixProblems: 'تغيرت بعض المنتجات. يُرجى تحديث سلتك قبل إتمام الطلب.',
   },
   checkout: {
+    errOptions: 'من فضلك اختر اللون والمقاس لـ «{name}».',
     title: 'إتمام الطلب',
     contact: 'بيانات التواصل',
     delivery: 'عنوان التوصيل',
@@ -532,6 +540,8 @@ const ar = {
       toggled: 'تم تحديث الحالة',
     },
     editor: {
+      colorPhoto: 'صورة هذا اللون (تظهر عندما يختاره العميل)',
+      colorPhotoPick: 'أو استخدم إحدى صور المنتج:',
       newTitle: 'إضافة منتج',
       editTitle: 'تعديل المنتج',
       importTab: 'استيراد من رابط',
@@ -796,6 +806,19 @@ const ar = {
       setExpiry: 'تحديد الانتهاء',
       clearExpiry: 'إزالة الانتهاء',
       autoNote: 'تنتهي العروض تلقائياً عند مرور تاريخ انتهائها (فحص كل ١٠ دقائق، وتُخفى عن الزوار فوراً).',
+    },
+    bulk: {
+      selected: 'تم تحديد {n}',
+      clear: 'إلغاء التحديد',
+      delete: 'حذف المحدد',
+      selectAll: 'تحديد الكل',
+      selectShown: 'تحديد الـ {n} المعروضة',
+      selectPage: 'تحديد كل ما في هذه الصفحة',
+      selectItem: 'تحديد {name}',
+      confirmProducts: 'حذف {n} منتجات؟',
+      confirmBrands: 'حذف {n} براندات؟',
+      productsNote: 'الطلبات السابقة تحتفظ بتفاصيلها.',
+      deleted: 'تم حذف {n}',
     },
     offers: {
       title: 'العروض',

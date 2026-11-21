@@ -10,6 +10,7 @@ import { useToast } from '../../components/ui/Toast';
 import { GOVERNORATES } from '../../lib/egypt';
 import { ORDER_STATUSES, OrderStatusBadge, PaymentBadge } from './OrdersPage';
 import { offerLabel } from '../../lib/offers';
+import VariantText from '../../components/product/VariantText';
 import ReturnStatusBadge from '../../components/returns/ReturnStatusBadge';
 
 function Row({ label, value, dir }) {
@@ -150,6 +151,7 @@ export default function OrderDetailPage() {
                     ) : (
                       <p className="line-clamp-2 text-sm font-medium text-ink-800">{pick({ name_en: i.product_name_en, name_ar: i.product_name_ar }, 'name')}</p>
                     )}
+                    <VariantText colorEn={i.color_name_en} colorAr={i.color_name_ar} size={i.size_label} className="text-xs font-semibold text-ink-700" />
                     {i.sku && <p className="font-mono text-[10px] text-ink-400" dir="ltr">{i.sku}</p>}
                     <p className="text-xs text-ink-500" dir="ltr">{i.quantity} × {formatPrice(i.unit_price, o.currency)}</p>
                   </div>

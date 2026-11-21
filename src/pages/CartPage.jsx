@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, Banknote, ImageOff, Minus, Plus, ShoppingBag, Trash2, Truck } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider';
-import { MAX_QTY_PER_ITEM, useCart } from '../lib/cart';
+import { MAX_QTY_PER_ITEM, productQty, useCart } from '../lib/cart';
+import VariantText from '../components/product/VariantText';
 import { fetchCartProducts } from '../lib/orders';
 import Seo from '../components/ui/Seo';
 import PageHero from '../components/ui/PageHero';
@@ -15,7 +16,7 @@ import { CartOfferHints, OfferBadge } from '../components/product/OfferBadge';
 export function useCartSync() {
   const cart = useCart();
   const [state, setState] = useState({ loading: cart.items.length > 0, error: null });
-  const ids = cart.items.map((i) => i.id).sort().join(',');
+  const ids = [...new Set(cart.items.map((i) => i.id))].sort().join(',');
   useEffect(() => {
     let alive = true;
     if (!ids) {
@@ -35,13 +36,17 @@ export function useCartSync() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids]);
-  const problems = cart.items.filter((i) => i.unavailable || i.stock < i.qty);
+  const problems = cart.items.filter((i) => itemIssue(i, null, cart.items));
   return { ...state, problems };
 }
 
-export function itemIssue(item, t) {
-  if (item.unavailable || item.stock <= 0) return t('cart.unavailable');
-  if (item.stock < item.qty) return t('cart.onlyLeft', { n: item.stock });
+/** Problem with a cart line (stock counts every color / size of the product together). */
+export function itemIssue(item, t, items = []) {
+  const say = (k, v) => (t ? t(k, v) : k);
+  if (item.unavailable || item.stock <= 0) return say('cart.unavailable');
+  if (item.needsChoice) return say('cart.chooseOptions');
+  const total = productQty(items, item.id) || item.qty;
+  if (item.stock < total) return say('cart.onlyLeft', { n: item.stock });
   return null;
 }
 
@@ -75,10 +80,10 @@ export default function CartPage() {
           <div className="grid gap-8 lg:grid-cols-3">
             <ul className="space-y-3 lg:col-span-2">
               {cart.items.map((item) => {
-                const issue = itemIssue(item, t);
-                const max = Math.max(1, Math.min(item.stock || 1, MAX_QTY_PER_ITEM));
+                const issue = itemIssue(item, t, cart.items);
+                const max = Math.max(1, Math.min(item.stock || 1, MAX_QTY_PER_ITEM) - productQty(cart.items, item.id, item.key));
                 return (
-                  <li key={item.id} className={cn('card flex gap-4 p-3 sm:p-4', issue && 'ring-1 ring-deal-100')}>
+                  <li key={item.key} className={cn('card flex gap-4 p-3 sm:p-4', issue && 'ring-1 ring-deal-100')}>
                     <Link to={`/product/${item.slug}`} className="h-28 w-24 shrink-0 overflow-hidden rounded-xl bg-cream-200 sm:h-32 sm:w-28">
                       {item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <ImageOff className="m-auto mt-10 h-6 w-6 text-ink-200" />}
                     </Link>
@@ -87,10 +92,11 @@ export default function CartPage() {
                         <Link to={`/product/${item.slug}`} className="line-clamp-2 font-medium text-ink-800 hover:underline">
                           {pick(item, 'name')}
                         </Link>
-                        <button type="button" onClick={() => cart.remove(item.id)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-400 hover:bg-deal-50 hover:text-deal-600" aria-label={t('cart.remove')}>
+                        <button type="button" onClick={() => cart.remove(item.key)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-400 hover:bg-deal-50 hover:text-deal-600" aria-label={t('cart.remove')}>
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
+                      <VariantText color={item.color} size={item.size} className="mt-1 text-xs text-ink-500" />
                       <p className="mt-1 text-sm text-ink-500">
                         {formatPrice(item.price, item.currency)} <span className="text-xs text-ink-300">{t('cart.each')}</span>
                       </p>
@@ -98,21 +104,24 @@ export default function CartPage() {
                       {issue && (
                         <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-deal-600">
                           <AlertTriangle className="h-3.5 w-3.5" /> {issue}
+                          {item.needsChoice && !item.unavailable && (
+                            <Link to={`/product/${item.slug}`} className="underline underline-offset-2">{t('cart.chooseNow')}</Link>
+                          )}
                         </p>
                       )}
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-3">
                         <div className="flex items-center rounded-full border border-ink-100 bg-white" role="group" aria-label={t('cart.quantity')}>
-                          <button type="button" className="grid h-9 w-9 place-items-center rounded-full text-ink-600 hover:bg-cream-200 disabled:opacity-40" onClick={() => cart.setQty(item.id, item.qty - 1)} disabled={item.qty <= 1} aria-label={t('cart.decrease')}>
+                          <button type="button" className="grid h-9 w-9 place-items-center rounded-full text-ink-600 hover:bg-cream-200 disabled:opacity-40" onClick={() => cart.setQty(item.key, item.qty - 1)} disabled={item.qty <= 1} aria-label={t('cart.decrease')}>
                             <Minus className="h-3.5 w-3.5" />
                           </button>
                           <span className="w-8 text-center text-sm font-semibold" dir="ltr">{item.qty}</span>
-                          <button type="button" className="grid h-9 w-9 place-items-center rounded-full text-ink-600 hover:bg-cream-200 disabled:opacity-40" onClick={() => cart.setQty(item.id, item.qty + 1)} disabled={item.unavailable || item.qty >= max} aria-label={t('cart.increase')}>
+                          <button type="button" className="grid h-9 w-9 place-items-center rounded-full text-ink-600 hover:bg-cream-200 disabled:opacity-40" onClick={() => cart.setQty(item.key, item.qty + 1)} disabled={item.unavailable || item.qty >= max} aria-label={t('cart.increase')}>
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
                         <div className="text-end">
-                          {quote.lineDiscount(item.id) > 0 && <p className="text-xs text-ink-400 line-through">{formatPrice(item.price * item.qty, item.currency)}</p>}
-                          <p className="font-bold text-ink-800">{formatPrice(item.price * item.qty - quote.lineDiscount(item.id), item.currency)}</p>
+                          {quote.lineDiscount(item.key) > 0 && <p className="text-xs text-ink-400 line-through">{formatPrice(item.price * item.qty, item.currency)}</p>}
+                          <p className="font-bold text-ink-800">{formatPrice(item.price * item.qty - quote.lineDiscount(item.key), item.currency)}</p>
                         </div>
                       </div>
                     </div>

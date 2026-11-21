@@ -85,6 +85,16 @@ export async function deleteProduct(product) {
   if (paths.length) await supabase.storage.from(MEDIA_BUCKET).remove(paths);
 }
 
+/** Deletes several products at once (and their uploaded photos). */
+export async function deleteProducts(ids) {
+  if (!ids.length) return;
+  const { data: imgs } = await supabase.from('product_images').select('storage_path').in('product_id', ids);
+  const { error } = await supabase.from('products').delete().in('id', ids);
+  throwIf(error);
+  const paths = (imgs ?? []).map((i) => i.storage_path).filter(Boolean);
+  if (paths.length) await supabase.storage.from(MEDIA_BUCKET).remove(paths);
+}
+
 export async function runExpiry() {
   const { data, error } = await supabase.rpc('expire_deals');
   throwIf(error);
@@ -108,6 +118,12 @@ export async function saveBrand(brand) {
 
 export async function deleteBrand(id) {
   const { error } = await supabase.from('brands').delete().eq('id', id);
+  throwIf(error);
+}
+
+export async function deleteBrands(ids) {
+  if (!ids.length) return;
+  const { error } = await supabase.from('brands').delete().in('id', ids);
   throwIf(error);
 }
 

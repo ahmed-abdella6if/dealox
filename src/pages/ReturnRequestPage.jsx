@@ -7,6 +7,7 @@ import PageHero from '../components/ui/PageHero';
 import ReturnStatusBadge from '../components/returns/ReturnStatusBadge';
 import { isValidEgyptMobile, normalizeEgyptMobile } from '../lib/egypt';
 import { DEFECT_REASONS, MAX_RETURN_PHOTOS, RETURN_REASONS, lookupReturn, submitReturn, uploadReturnPhotos } from '../lib/returns';
+import VariantText from '../components/product/VariantText';
 import { cn } from '../lib/utils';
 
 const REF_PATTERN = /^DLX-\d{6}-[A-Z0-9]{6}$/;
@@ -269,6 +270,7 @@ function OrderView({ data, creds, onDone, onReset, t, pick, formatPrice, formatD
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-2 text-sm font-medium text-ink-800">{pick(it, 'name')}</p>
+                      <VariantText colorEn={it.color_name_en} colorAr={it.color_name_ar} size={it.size_label} className="text-[11px] text-ink-500" />
                       <p className="text-xs text-ink-400">
                         {formatPrice(it.unit_price, order.currency)} · {disabled ? t('returns.alreadyRequested') : t('returns.canReturn', { n: it.returnable })}
                       </p>

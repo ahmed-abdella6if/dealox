@@ -4,10 +4,11 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { ArrowDown, ArrowUp, Eye, ImageOff, Package, Pencil, PlusCircle, Power, Search, Trash2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { categoryTree, withChildren } from '../../lib/categories';
-import { deleteProduct, listBrandsAdmin, listCategoriesAdmin, listProducts, updateProductFields } from '../api';
+import { deleteProduct, deleteProducts, listBrandsAdmin, listCategoriesAdmin, listProducts, updateProductFields } from '../api';
 import { ConfirmDialog, PageHeader, Pagination, StatusBadge } from '../components/ui';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useToast } from '../../components/ui/Toast';
+import BulkBar from '../components/BulkBar';
 import { cn, debounce } from '../../lib/utils';
 
 const PAGE_SIZE = 20;
@@ -20,6 +21,9 @@ export default function ProductsPage() {
   const [search, setSearch] = useState(params.get('q') || '');
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState(() => new Set());
+  const [bulkConfirm, setBulkConfirm] = useState(false);
+  const toggleOne = (id) => setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const filters = {
     q: params.get('q') || '',
@@ -81,6 +85,21 @@ export default function ProductsPage() {
       await deleteProduct(confirm);
       toast(t('admin.common.deleted'));
       setConfirm(null);
+      refresh();
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doBulkDelete = async () => {
+    setBusy(true);
+    try {
+      await deleteProducts([...selected]);
+      toast(t('admin.bulk.deleted', { n: selected.size }));
+      setSelected(new Set());
+      setBulkConfirm(false);
       refresh();
     } catch (e) {
       toast(e.message, 'error');
@@ -191,6 +210,16 @@ export default function ProductsPage() {
             <table className="w-full min-w-[1080px] text-sm">
               <thead className="bg-cream-100 text-start text-xs uppercase tracking-wide text-ink-400">
                 <tr className="text-start">
+                  <th className="w-10 ps-4 pe-0 py-3">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-ink-700"
+                      aria-label={t('admin.bulk.selectPage')}
+                      checked={items.length > 0 && items.every((p) => selected.has(p.id))}
+                      ref={(el) => el && (el.indeterminate = items.some((p) => selected.has(p.id)) && !items.every((p) => selected.has(p.id)))}
+                      onChange={(e) => setSelected((s) => { const n = new Set(s); items.forEach((p) => (e.target.checked ? n.add(p.id) : n.delete(p.id))); return n; })}
+                    />
+                  </th>
                   <th className="px-4 py-3 text-start font-semibold">{t('admin.products.image')}</th>
                   <SortTh col="name_en" className="text-start">{t('admin.products.product')}</SortTh>
                   <th className="px-3 py-3 text-start font-semibold">{t('admin.products.brand')}</th>
@@ -206,7 +235,10 @@ export default function ProductsPage() {
               </thead>
               <tbody className="divide-y divide-ink-100/70">
                 {items.map((p) => (
-                  <tr key={p.id} className="transition hover:bg-cream-50">
+                  <tr key={p.id} className={cn('transition hover:bg-cream-50', selected.has(p.id) && 'bg-gold-50/60')}>
+                    <td className="ps-4 pe-0 py-2.5">
+                      <input type="checkbox" className="h-4 w-4 accent-ink-700" checked={selected.has(p.id)} onChange={() => toggleOne(p.id)} aria-label={t('admin.bulk.selectItem', { name: pick(p, 'name') })} />
+                    </td>
                     <td className="px-4 py-2.5">
                       <div className="h-14 w-11 overflow-hidden rounded-lg bg-cream-200">
                         {p.cover_image_url ? <img src={p.cover_image_url} alt="" className="h-full w-full object-cover" loading="lazy" /> : <ImageOff className="m-auto mt-4 h-5 w-5 text-ink-200" />}
@@ -270,6 +302,15 @@ export default function ProductsPage() {
         <Pagination page={filters.page} pageSize={PAGE_SIZE} total={products.data?.count ?? 0} onPage={(p) => setParam({ page: p || '' })} />
       </div>
 
+      <BulkBar count={selected.size} onClear={() => setSelected(new Set())} onDelete={() => setBulkConfirm(true)} />
+      <ConfirmDialog
+        open={bulkConfirm}
+        title={t('admin.bulk.confirmProducts', { n: selected.size })}
+        text={`${t('admin.bulk.productsNote')} ${t('admin.common.confirmDeleteText')}`}
+        onConfirm={doBulkDelete}
+        onCancel={() => setBulkConfirm(false)}
+        busy={busy}
+      />
       <ConfirmDialog
         open={!!confirm}
         title={t('admin.common.confirmDelete', { name: confirm ? pick(confirm, 'name') : '' })}

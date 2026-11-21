@@ -24,12 +24,20 @@ export default function ProductPage() {
   const { t, pick, formatPrice, formatDate, locale } = useI18n();
   const { data: p, isLoading, isError, error, refetch } = useProduct(slug);
   const [active, setActive] = useState(0);
+  const [colorId, setColorId] = useState(null);
+  const [size, setSize] = useState(null);
+  const [optionError, setOptionError] = useState(false);
 
   const isPublic = p && (p.status === 'active' || p.status === 'expired');
   const expired = p && isExpired(p);
   const shopUrl = shopUrlOf(p);
 
-  useEffect(() => setActive(0), [slug]);
+  useEffect(() => {
+    setActive(0);
+    setColorId(null);
+    setSize(null);
+    setOptionError(false);
+  }, [slug]);
   useEffect(() => {
     if (p && isPublic) trackProductView(p, locale);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -42,12 +50,26 @@ export default function ProductPage() {
   const fromBrand = useDeals({ brandId: p?.brand_id, excludeId: p?.id, sort: 'discount', pageSize: 10 }, { enabled: !!p?.brand_id });
   const { data: offers } = useLiveOffers();
 
-  const images = useMemo(() => {
+  const baseImages = useMemo(() => {
     if (!p) return [];
     const list = (p.images || []).map((i) => i.url);
     if (!list.length && p.cover_image_url) list.push(p.cover_image_url);
     return list;
   }, [p]);
+  const selectedColor = p?.colors?.find((c) => c.id === colorId) || null;
+  // The chosen color's photo leads the gallery (added in front when it isn't one of the product photos).
+  const images = useMemo(() => {
+    const img = selectedColor?.image_url;
+    return img && !baseImages.includes(img) ? [img, ...baseImages] : baseImages;
+  }, [baseImages, selectedColor]);
+  const chooseColor = (c) => {
+    setColorId(c.id);
+    setOptionError(false);
+    if (c.image_url) {
+      const i = baseImages.indexOf(c.image_url);
+      setActive(i >= 0 ? i : 0);
+    }
+  };
 
   if (isLoading) return <ProductSkeleton />;
   if (isError) return <div className="container py-10"><ErrorState error={error} onRetry={refetch} /></div>;
@@ -88,6 +110,15 @@ export default function ProductPage() {
   };
 
   const onShop = () => trackExternalClick(p);
+  // Own products with colors / sizes need a choice before going to the cart.
+  const missingOptions = () => {
+    const needColor = p.colors?.length > 0 && !selectedColor;
+    const needSize = p.sizes?.some((s) => s.is_available) && !size;
+    if (!needColor && !needSize) return false;
+    setOptionError(true);
+    document.getElementById(needColor ? 'pick-color' : 'pick-size')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return true;
+  };
 
   const ShopButton = ({ className, compact }) =>
     shopUrl ? (
@@ -233,35 +264,91 @@ export default function ProductPage() {
                   </div>
                 )}
 
-                {p.sizes?.length > 0 && (
-                  <div className="mt-5">
-                    <p className="label">{t('product.sizes')}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {p.sizes.map((s) => (
-                        <span key={s.id} className={cn('min-w-[2.75rem] rounded-xl border px-3 py-2 text-center text-sm font-medium', s.is_available ? 'border-ink-100 text-ink-700' : 'border-ink-100 text-ink-300 line-through')}>
-                          {s.label}
-                        </span>
-                      ))}
+                {p.colors?.length > 0 && (
+                  <div className="mt-5" id="pick-color">
+                    <p className="label">
+                      {t('product.colors')}
+                      {selectedColor && <span className="ms-1.5 font-normal normal-case tracking-normal text-ink-700">{pick(selectedColor, 'name')}</span>}
+                    </p>
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('product.colors')}>
+                      {p.colors.map((c) => {
+                        const on = c.id === colorId;
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => chooseColor(c)}
+                            className={cn(
+                              'inline-flex items-center gap-2 rounded-full border py-1.5 pe-3.5 ps-1.5 text-sm transition',
+                              on ? 'border-ink-700 bg-ink-700 text-white' : 'border-ink-100 text-ink-700 hover:border-ink-300',
+                              optionError && isOwn && !colorId && 'border-deal-300',
+                            )}
+                          >
+                            {c.image_url ? (
+                              <img src={c.image_url} alt="" className="h-6 w-6 rounded-full object-cover ring-1 ring-ink-100" />
+                            ) : (
+                              <span className="h-6 w-6 rounded-full ring-1 ring-ink-100" style={{ background: c.hex || '#e5e0d6' }} />
+                            )}
+                            {pick(c, 'name')}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
 
-                {p.colors?.length > 0 && (
-                  <div className="mt-5">
-                    <p className="label">{t('product.colors')}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {p.colors.map((c) => (
-                        <span key={c.id} className="inline-flex items-center gap-2 rounded-full border border-ink-100 py-1.5 pe-3.5 ps-1.5 text-sm text-ink-700">
-                          <span className="h-6 w-6 rounded-full ring-1 ring-ink-100" style={{ background: c.hex || '#e5e0d6' }} />
-                          {pick(c, 'name')}
-                        </span>
-                      ))}
-                    </div>
+                {p.sizes?.length > 0 && (
+                  <div className="mt-5" id="pick-size">
+                    <p className="label">{t('product.sizes')}</p>
+                    {isOwn ? (
+                      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('product.sizes')}>
+                        {p.sizes.map((s) => {
+                          const on = s.label === size;
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              disabled={!s.is_available}
+                              onClick={() => {
+                                setSize(s.label);
+                                setOptionError(false);
+                              }}
+                              className={cn(
+                                'min-w-[2.75rem] rounded-xl border px-3 py-2 text-center text-sm font-medium transition',
+                                on ? 'border-ink-700 bg-ink-700 text-white' : 'border-ink-100 text-ink-700 hover:border-ink-300',
+                                !s.is_available && 'cursor-not-allowed text-ink-300 line-through hover:border-ink-100',
+                                optionError && !size && s.is_available && 'border-deal-300',
+                              )}
+                            >
+                              {s.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {p.sizes.map((s) => (
+                          <span key={s.id} className={cn('min-w-[2.75rem] rounded-xl border px-3 py-2 text-center text-sm font-medium', s.is_available ? 'border-ink-100 text-ink-700' : 'border-ink-100 text-ink-300 line-through')}>
+                            {s.label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
+                )}
+
+                {isOwn && optionError && (
+                  <p className="mt-3 text-sm font-semibold text-deal-600" role="alert">
+                    {t(p.colors?.length && !colorId ? (p.sizes?.length && !size ? 'product.chooseBoth' : 'product.chooseColor') : 'product.chooseSize')}
+                  </p>
                 )}
 
                 {isOwn ? (
-                  <OwnProductPurchase product={p} />
+                  <OwnProductPurchase product={p} color={selectedColor} size={size} onMissingOptions={missingOptions} />
                 ) : (
                   <>
                     {affiliateOffer && (
@@ -348,7 +435,7 @@ export default function ProductPage() {
             {p.discount_percentage > 0 && <span className="text-[11px] font-bold text-deal-600">-{p.discount_percentage}%</span>}
           </div>
           <div className="flex-1">
-            {isOwn ? <OwnProductPurchase product={p} compact /> : <ShopButton className="btn py-3 text-sm" />}
+            {isOwn ? <OwnProductPurchase product={p} compact color={selectedColor} size={size} onMissingOptions={missingOptions} /> : <ShopButton className="btn py-3 text-sm" />}
           </div>
         </div>
       </div>

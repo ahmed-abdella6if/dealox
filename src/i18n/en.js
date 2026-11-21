@@ -163,6 +163,11 @@ const en = {
     empty: 'No categories yet',
   },
   product: {
+    colorLabel: 'Color',
+    sizeLabel: 'Size',
+    chooseColor: 'Please choose a color.',
+    chooseSize: 'Please choose a size.',
+    chooseBoth: 'Please choose a color and a size.',
     shopAt: 'Go to {brand}',
     shopNow: 'Shop now',
     redirectNote: 'You’ll complete your purchase on the official {brand} website.',
@@ -230,6 +235,8 @@ const en = {
   },
 
   cart: {
+    chooseOptions: 'Choose a color / size for this item',
+    chooseNow: 'Choose',
     title: 'Shopping cart',
     addToCart: 'Add to cart',
     added: 'Added {n} to your cart',
@@ -263,6 +270,7 @@ const en = {
     fixProblems: 'Some items changed. Please update your cart before checking out.',
   },
   checkout: {
+    errOptions: 'Please choose a color and size for “{name}”.',
     title: 'Checkout',
     contact: 'Contact details',
     delivery: 'Delivery address',
@@ -533,6 +541,8 @@ const en = {
       toggled: 'Status updated',
     },
     editor: {
+      colorPhoto: 'Photo for this color (shown when the customer picks it)',
+      colorPhotoPick: 'Or use one of the product photos:',
       newTitle: 'Add product',
       editTitle: 'Edit product',
       importTab: 'Import from URL',
@@ -797,6 +807,19 @@ const en = {
       setExpiry: 'Set expiry',
       clearExpiry: 'Remove expiry',
       autoNote: 'Deals expire automatically when their end date passes (checked every 10 minutes, and hidden from visitors instantly).',
+    },
+    bulk: {
+      selected: '{n} selected',
+      clear: 'Clear',
+      delete: 'Delete selected',
+      selectAll: 'Select all',
+      selectShown: 'Select all {n} shown',
+      selectPage: 'Select all on this page',
+      selectItem: 'Select {name}',
+      confirmProducts: 'Delete {n} products?',
+      confirmBrands: 'Delete {n} brands?',
+      productsNote: 'Past orders keep their details.',
+      deleted: '{n} deleted',
     },
     offers: {
       title: 'Offers',

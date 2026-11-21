@@ -113,6 +113,10 @@ Products come in two types, chosen when you click **Add product** in the admin:
 * **Affiliate product.** This works exactly as before: import from a URL or add manually, and the **Shop now** button redirects to the brand.
 * **Our own product.** Sold directly by dealox (`products.is_own_product = true`). It needs a **stock quantity** and is priced in EGP, and it has no external URL. New own products default to the **Dealox** brand, so they're listed on `/brands/dealox`. Its product page shows a quantity selector, **Add to cart**, the stock status and "Free delivery · Pay cash on delivery".
 
+**Colors & sizes:** when an own product has colors and/or sizes, the customer must pick them before **Add to cart** (unavailable sizes are greyed out). Each color can have its own photo (product editor → Colors → photo, or pick one of the product photos); choosing the color switches the gallery to it. Every color / size combination is a separate cart line and order row (`order_items.color_name_en/ar`, `size_label`), and the database checks the choice is valid. Stock, the 20-per-product limit and offers count all colors / sizes of a product together.
+
+**Admin bulk delete:** on **Products** and **Brands**, tick the checkboxes (or the select-all box) and use **Delete selected** in the bar at the bottom.
+
 **Shopper flow:** cart (`/cart`, saved in the browser) → checkout (`/checkout`, guest only, Cash on Delivery only, email optional, Egyptian mobile numbers validated) → confirmation (`/order/<reference>`).
 
 **How orders are protected:** orders are created only by the `place_order()` database function. It:

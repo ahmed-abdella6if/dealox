@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, Pencil, PlusCircle, Search, Star, Store, Trash2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
-import { deleteBrand, listBrandsAdmin, saveBrand } from '../api';
+import { deleteBrand, deleteBrands, listBrandsAdmin, saveBrand } from '../api';
 import { ConfirmDialog, PageHeader, Toggle } from '../components/ui';
 import BrandForm from '../components/BrandForm';
 import BrandLogo from '../../components/product/BrandLogo';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useToast } from '../../components/ui/Toast';
+import BulkBar from '../components/BulkBar';
 import { hostOf } from '../../lib/utils';
 
 export default function BrandsAdminPage() {
@@ -19,6 +20,9 @@ export default function BrandsAdminPage() {
   const [modal, setModal] = useState(null); // brand or {} for new
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState(() => new Set());
+  const [bulkConfirm, setBulkConfirm] = useState(false);
+  const toggleOne = (id) => setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const refresh = () => ['admin-brands', 'brands', 'brand', 'catalog-counts', 'deals', 'deal-listing'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 
@@ -26,6 +30,21 @@ export default function BrandsAdminPage() {
     const term = q.trim().toLowerCase();
     return (brands.data ?? []).filter((b) => !term || [b.name_en, b.name_ar, b.slug, ...(b.domains || [])].some((v) => v?.toLowerCase().includes(term)));
   }, [brands.data, q]);
+
+  const doBulkDelete = async () => {
+    setBusy(true);
+    try {
+      await deleteBrands([...selected]);
+      toast(t('admin.bulk.deleted', { n: selected.size }));
+      setSelected(new Set());
+      setBulkConfirm(false);
+      refresh();
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const quick = async (b, fields) => {
     try {
@@ -61,9 +80,23 @@ export default function BrandsAdminPage() {
           </button>
         }
       />
-      <div className="relative mb-4 max-w-sm">
-        <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-300" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.common.search')} className="input ps-9" />
+      <div className="mb-4 flex flex-wrap items-center gap-4">
+        <div className="relative w-full max-w-sm">
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-300" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.common.search')} className="input ps-9" />
+        </div>
+        {list.length > 0 && (
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-600">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-ink-700"
+              checked={list.every((b) => selected.has(b.id))}
+              ref={(el) => el && (el.indeterminate = list.some((b) => selected.has(b.id)) && !list.every((b) => selected.has(b.id)))}
+              onChange={(e) => setSelected((s) => { const n = new Set(s); list.forEach((b) => (e.target.checked ? n.add(b.id) : n.delete(b.id))); return n; })}
+            />
+            {q ? t('admin.bulk.selectShown', { n: list.length }) : t('admin.bulk.selectAll')}
+          </label>
+        )}
       </div>
       {brands.isError ? (
         <ErrorState error={brands.error} onRetry={brands.refetch} />
@@ -78,8 +111,9 @@ export default function BrandsAdminPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((b) => (
-            <div key={b.id} className={`card flex flex-col p-5 ${b.is_active ? '' : 'opacity-70'}`}>
+            <div key={b.id} className={`card relative flex flex-col p-5 ${b.is_active ? '' : 'opacity-70'} ${selected.has(b.id) ? 'ring-2 ring-ink-700' : ''}`}>
               <div className="flex items-start gap-4">
+                <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-ink-700" checked={selected.has(b.id)} onChange={() => toggleOne(b.id)} aria-label={t('admin.bulk.selectItem', { name: pick(b, 'name') })} />
                 <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-cream-100 p-2">
                   <BrandLogo brand={b} className="max-h-12" textClassName="text-xs text-center leading-tight" />
                 </div>
@@ -115,6 +149,15 @@ export default function BrandsAdminPage() {
           ))}
         </div>
       )}
+      <BulkBar count={selected.size} onClear={() => setSelected(new Set())} onDelete={() => setBulkConfirm(true)} />
+      <ConfirmDialog
+        open={bulkConfirm}
+        title={t('admin.bulk.confirmBrands', { n: selected.size })}
+        text={`${t('admin.brands.deleteWarn')} ${t('admin.common.confirmDeleteText')}`}
+        onConfirm={doBulkDelete}
+        onCancel={() => setBulkConfirm(false)}
+        busy={busy}
+      />
       <BrandForm open={!!modal} brand={modal?.id ? modal : null} onClose={() => setModal(null)} onSaved={refresh} />
       <ConfirmDialog
         open={!!confirm}

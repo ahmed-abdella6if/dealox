@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { LAST_ORDER_KEY } from '../lib/orders';
 import Seo from '../components/ui/Seo';
 import { offerLabel } from '../lib/offers';
+import VariantText from '../components/product/VariantText';
 
 /**
  * Shown after a successful order. Order data comes from the checkout response
@@ -69,6 +70,7 @@ export default function OrderConfirmationPage() {
                   <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-cream-200">{i.image_url && <img src={i.image_url} alt="" className="h-full w-full object-cover" />}</div>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm text-ink-700">{pick(i, 'name')}</p>
+                    <VariantText colorEn={i.color_name_en} colorAr={i.color_name_ar} size={i.size_label} className="text-[11px] text-ink-500" />
                     <p className="text-xs text-ink-400" dir="ltr">
                       {i.quantity} × {formatPrice(i.unit_price, currency)}
                     </p>
