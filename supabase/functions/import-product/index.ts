@@ -436,8 +436,17 @@ function relatedImage(anchor: string, k: string): boolean {
   if (!k) return false;
   const m = Math.min(anchor.length, k.length);
   if (m < 4) return k === anchor;
-  return commonPrefix(anchor, k) >= 0.7 * m;
+  const n = commonPrefix(anchor, k);
+  if (n >= 0.7 * m) return true;
+  // Same leading product code, different view names: kx1284_21_model / kx1284_hm54.
+  const head = anchor.slice(0, n);
+  const cut = Math.max(head.lastIndexOf("_"), head.lastIndexOf("-"), head.lastIndexOf("."));
+  const token = cut > 0 ? head.slice(0, cut).replace(/^[_.-]+|[_.-]+$/g, "") : "";
+  return token.length >= 4 && /\d/.test(token);
 }
+
+// Site menus / promo tiles, not product photos.
+const BANNER_RE = /navigation|\/default\/dw[0-9a-f]+\//i;
 
 /**
  * Product pages often also contain "you may also like" items, site banners and
@@ -446,6 +455,7 @@ function relatedImage(anchor: string, k: string): boolean {
  * random file names are left untouched.
  */
 export function dropUnrelatedImages(urls: string[]): string[] {
+  urls = urls.filter((u, i) => i === 0 || !BANNER_RE.test(u));
   if (urls.length < 3) return urls;
   const anchor = imageKey(urls[0]);
   const keep = urls.filter((u) => relatedImage(anchor, imageKey(u)));
