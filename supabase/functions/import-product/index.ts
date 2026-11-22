@@ -364,7 +364,7 @@ function merge(results: { id: string; data: ExtractedProduct }[]) {
     }
   }
 
-  out.images = dedupeImages(out.images).slice(0, 12);
+  out.images = dropUnrelatedImages(dedupeImages(out.images)).slice(0, 12);
   // Some stores put the full product title in "color" — keep only plausible colour names.
   out.colors = out.colors.filter((c) => c.name && c.name.length <= 40 && c.name !== out.name);
   out.sizes = [...new Set(out.sizes.map((s) => String(s).trim()).filter((s) => s && s.length <= 40))];
@@ -392,22 +392,64 @@ function merge(results: { id: string; data: ExtractedProduct }[]) {
   return { product, fieldSources };
 }
 
-// Same image in different sizes (e.g. ?w=200 vs ?w=1200) → keep the first.
+// Same image in different sizes (e.g. ?w=200 vs ?w=1200, http vs https, or a
+// resized copy under another CDN folder with the same file name) → keep the first.
 function dedupeImages(urls: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const u of urls) {
-    let key = u;
+    const keys: string[] = [u];
     try {
       const x = new URL(u);
-      key = x.origin + x.pathname;
+      keys.push(x.host.replace(/^www\./, "") + x.pathname);
+      const file = decodeURIComponent(x.pathname.split("/").pop() || "").toLowerCase();
+      if (file.length >= 12) keys.push(x.host.replace(/^www\./, "") + "|" + file);
     } catch { /* ignore */ }
-    if (!seen.has(key)) {
-      seen.add(key);
-      out.push(u);
-    }
+    if (keys.some((k) => seen.has(k))) continue;
+    keys.forEach((k) => seen.add(k));
+    out.push(u);
   }
   return out;
+}
+
+// Product photo "code" from its file name: AR-0123-5472-294_2.jpg → ar-0123-5472-294.
+export function imageKey(u: string): string {
+  try {
+    let name = decodeURIComponent(new URL(u).pathname.split("/").pop() || "").toLowerCase();
+    name = name.replace(/\.[a-z0-9]{2,5}$/, "");
+    return name.replace(/[_-](\d{1,2}|[a-z])$/, "");
+  } catch {
+    return "";
+  }
+}
+
+function commonPrefix(a: string, b: string): number {
+  let n = 0;
+  while (n < a.length && n < b.length && a[n] === b[n]) n++;
+  return n;
+}
+
+// Same product when the file names share most of their code (other colours of
+// the same item usually differ only at the end: 07720311717 / 07720311401).
+function relatedImage(anchor: string, k: string): boolean {
+  if (!anchor || anchor.length < 6) return true;
+  if (!k) return false;
+  const m = Math.min(anchor.length, k.length);
+  if (m < 4) return k === anchor;
+  return commonPrefix(anchor, k) >= 0.7 * m;
+}
+
+/**
+ * Product pages often also contain "you may also like" items, site banners and
+ * customer photo widgets. When the main photo's file name carries a product code
+ * shared by other photos, keep only the photos of that product. Stores with
+ * random file names are left untouched.
+ */
+export function dropUnrelatedImages(urls: string[]): string[] {
+  if (urls.length < 3) return urls;
+  const anchor = imageKey(urls[0]);
+  const keep = urls.filter((u) => relatedImage(anchor, imageKey(u)));
+  return keep.length >= 2 ? keep : urls;
 }
 
 // ---------------------------------------------------------------------------

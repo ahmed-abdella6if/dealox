@@ -177,7 +177,7 @@ export default function ProductPage() {
 
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Gallery */}
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               {images.length > 1 && (
                 <div className="scrollbar-none flex gap-2 overflow-x-auto sm:max-h-[640px] sm:w-20 sm:flex-col sm:overflow-y-auto">
@@ -194,7 +194,7 @@ export default function ProductPage() {
                   ))}
                 </div>
               )}
-              <div className="group relative flex-1 overflow-hidden rounded-3xl bg-cream-200">
+              <div className="group relative min-w-0 flex-1 overflow-hidden rounded-3xl bg-cream-200">
                 <div className="aspect-[4/5]">
                   {images[active] ? (
                     <img key={images[active]} src={images[active]} alt={name} className="h-full w-full animate-fade-up object-cover" />
@@ -222,7 +222,7 @@ export default function ProductPage() {
           </div>
 
           {/* Info */}
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <div className="lg:sticky lg:top-36">
               {p.brand ? (
                 <Link to={`/brands/${p.brand.slug}`} className="inline-flex h-10 items-center gap-3 rounded-full bg-white px-4 shadow-card ring-1 ring-ink-100 transition hover:ring-gold-300">
