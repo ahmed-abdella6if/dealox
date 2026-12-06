@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowUpRight, CalendarClock, ChevronLeft, ChevronRight, Eye, ImageOff, ShieldCheck } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider';
@@ -178,47 +178,15 @@ export default function ProductPage() {
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Gallery */}
           <div className="min-w-0 lg:col-span-7">
-            <div className="flex flex-col-reverse gap-3 sm:flex-row">
-              {images.length > 1 && (
-                <div className="scrollbar-none flex gap-2 overflow-x-auto sm:max-h-[640px] sm:w-20 sm:flex-col sm:overflow-y-auto">
-                  {images.map((src, i) => (
-                    <button
-                      key={src + i}
-                      type="button"
-                      onClick={() => setActive(i)}
-                      className={cn('aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl bg-cream-200 ring-2 transition sm:w-full', i === active ? 'ring-ink-700' : 'ring-transparent opacity-70 hover:opacity-100')}
-                      aria-label={`${i + 1}`}
-                    >
-                      <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="group relative min-w-0 flex-1 overflow-hidden rounded-3xl bg-cream-200">
-                <div className="aspect-[4/5]">
-                  {images[active] ? (
-                    <img key={images[active]} src={images[active]} alt={name} className="h-full w-full animate-fade-up object-cover" />
-                  ) : (
-                    <div className="grid h-full place-items-center text-ink-200">
-                      <ImageOff className="h-10 w-10" />
-                    </div>
-                  )}
-                </div>
-                <div className="absolute start-4 top-4">
-                  <DiscountBadge percent={p.discount_percentage} size="lg" />
-                </div>
-                {images.length > 1 && (
-                  <>
-                    <button type="button" onClick={() => setActive((active - 1 + images.length) % images.length)} className="absolute start-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink-700 shadow-card opacity-0 transition group-hover:opacity-100" aria-label="Previous">
-                      <ChevronLeft className="flip-rtl h-5 w-5" />
-                    </button>
-                    <button type="button" onClick={() => setActive((active + 1) % images.length)} className="absolute end-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink-700 shadow-card opacity-0 transition group-hover:opacity-100" aria-label="Next">
-                      <ChevronRight className="flip-rtl h-5 w-5" />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
+            <ProductGallery
+              key={p.id}
+              images={images}
+              frameSrc={baseImages[0] || images[0]}
+              active={Math.min(active, Math.max(0, images.length - 1))}
+              onChange={setActive}
+              name={name}
+              badge={<DiscountBadge percent={p.discount_percentage} size="lg" />}
+            />
           </div>
 
           {/* Info */}
@@ -451,11 +419,229 @@ export default function ProductPage() {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Gallery
+// The frame takes the shape of the product's FIRST photo (clamped between 3:4
+// portrait and 3:2 landscape) and keeps it while browsing that product, so the
+// page never jumps. Every photo is shown whole (object-contain on white): no
+// cropping, no stretching. Phones swipe (CSS scroll-snap, no library);
+// thumbnails, arrows, keyboard and swipe all drive the same `active` index.
+// ---------------------------------------------------------------------------
+const DEFAULT_RATIO = 4 / 5; // until the first photo's size is known (matches the skeleton)
+const MIN_RATIO = 3 / 4; // tallest frame (portrait)
+const MAX_RATIO = 3 / 2; // widest frame (landscape)
+const ratioCache = new Map(); // src → width / height, shared across visits
+
+function useFrameRatio(src) {
+  const [ratio, setRatio] = useState(() => (src && ratioCache.get(src)) || DEFAULT_RATIO);
+  useEffect(() => {
+    if (!src) return undefined;
+    if (ratioCache.has(src)) {
+      setRatio(ratioCache.get(src));
+      return undefined;
+    }
+    let alive = true;
+    const img = new Image();
+    img.onload = () => {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      const r = Math.min(MAX_RATIO, Math.max(MIN_RATIO, img.naturalWidth / img.naturalHeight));
+      ratioCache.set(src, r);
+      if (alive) setRatio(r);
+    };
+    img.src = src;
+    return () => {
+      alive = false;
+    };
+  }, [src]);
+  return ratio;
+}
+
+// Frame height: width ÷ ratio, but never taller than 70% of a phone screen / 80% on desktop.
+const FRAME_MAX_H = 'max-h-[70svh] lg:max-h-[80vh]';
+
+function ProductGallery({ images, frameSrc, active, onChange, name, badge }) {
+  const trackRef = useRef(null);
+  const settleRef = useRef(null);
+  const ratio = useFrameRatio(frameSrc);
+  const count = images.length;
+  const wrap = (i) => ((i % count) + count) % count;
+  const go = (i) => onChange(wrap(i));
+  // Relative moves use the latest index, so quick repeated clicks all count.
+  const step = (d) => onChange((cur) => wrap(Math.min(cur, count - 1) + d));
+
+  // Which slide the track is showing (works in RTL, where scrollLeft is negative).
+  const shownIndex = () => {
+    const el = trackRef.current;
+    if (!el || !el.clientWidth) return 0;
+    return Math.round(Math.abs(el.scrollLeft) / el.clientWidth);
+  };
+
+  // While WE scroll the track (thumbnail / arrow / color), its scroll events must not
+  // be read back as a swipe — otherwise a smooth scroll that pauses half-way could
+  // snap the index back. { target, until } — cleared on arrival or after a timeout.
+  const autoRef = useRef(null);
+
+  // Thumbnails / arrows / color choice → scroll the track to that slide.
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el || shownIndex() === active) return;
+    const rtl = getComputedStyle(el).direction === 'rtl';
+    autoRef.current = { target: active, until: Date.now() + 1000 };
+    // Animate only when the page is visible (background tabs don't run scroll animations).
+    el.scrollTo({ left: (rtl ? -1 : 1) * active * el.clientWidth, behavior: document.hidden ? 'auto' : 'smooth' });
+  }, [active]);
+
+  // Swipe → update the active index once the scroll settles (no flicker through
+  // the thumbnails on the way).
+  const settle = () => {
+    clearTimeout(settleRef.current);
+    const i = shownIndex();
+    const auto = autoRef.current;
+    if (auto) {
+      if (i === auto.target || Date.now() > auto.until) autoRef.current = null;
+      if (Date.now() <= auto.until) return; // our own animation, not a swipe
+    }
+    if (i !== active && i < count) onChange(i);
+  };
+  const settleLatest = useRef(settle);
+  settleLatest.current = settle;
+  // Fallback for browsers without the `scrollend` event: settle 120 ms after the last scroll.
+  const onScroll = () => {
+    clearTimeout(settleRef.current);
+    settleRef.current = setTimeout(() => settleLatest.current(), 120);
+  };
+  // Modern browsers: settle the moment the swipe / snap finishes.
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return undefined;
+    const onEnd = () => settleLatest.current();
+    el.addEventListener('scrollend', onEnd);
+    return () => {
+      el.removeEventListener('scrollend', onEnd);
+      clearTimeout(settleRef.current);
+    };
+  }, []);
+
+  // Keep the same slide in view when the frame is resized (rotation, window resize).
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    let width = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === width) return; // only real size changes, not every re-render
+      width = el.clientWidth;
+      const rtl = getComputedStyle(el).direction === 'rtl';
+      el.scrollTo({ left: (rtl ? -1 : 1) * active * el.clientWidth });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [active]);
+
+  const onKeyDown = (e) => {
+    const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      step(rtl ? -1 : 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      step(rtl ? 1 : -1);
+    }
+  };
+
+  return (
+    <div className="flex flex-col-reverse gap-3 sm:flex-row">
+      {count > 1 && (
+        <div className="scrollbar-none flex gap-2 overflow-x-auto sm:max-h-[640px] sm:w-20 sm:flex-col sm:overflow-y-auto">
+          {images.map((src, i) => (
+            <button
+              key={src + i}
+              type="button"
+              onClick={() => go(i)}
+              aria-label={`${i + 1} / ${count}`}
+              aria-current={i === active ? 'true' : undefined}
+              className={cn(
+                'aspect-square w-16 shrink-0 overflow-hidden rounded-xl bg-white ring-2 transition sm:w-full',
+                i === active ? 'ring-ink-700' : 'ring-ink-100 opacity-70 hover:opacity-100',
+              )}
+            >
+              <img src={src} alt="" loading="lazy" className="h-full w-full object-contain p-1" />
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="group relative min-w-0 flex-1 overflow-hidden rounded-3xl bg-white ring-1 ring-ink-100">
+        {count ? (
+          <div
+            ref={trackRef}
+            onScroll={onScroll}
+            onKeyDown={onKeyDown}
+            tabIndex={count > 1 ? 0 : undefined}
+            role="region"
+            aria-roledescription="carousel"
+            aria-label={name}
+            className={cn('scrollbar-none flex w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain focus:outline-none', FRAME_MAX_H)}
+            style={{ aspectRatio: String(ratio) }}
+          >
+            {images.map((src, i) => (
+              <div key={src + i} className="relative h-full w-full shrink-0 snap-center snap-always" aria-hidden={i !== active || undefined}>
+                <img
+                  src={src}
+                  alt={i === 0 ? name : `${name} (${i + 1})`}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  draggable={false}
+                  className="h-full w-full select-none object-contain"
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className={cn('grid w-full place-items-center text-ink-200', FRAME_MAX_H)} style={{ aspectRatio: String(DEFAULT_RATIO) }}>
+            <ImageOff className="h-10 w-10" />
+          </div>
+        )}
+
+        <div className="pointer-events-none absolute start-4 top-4">{badge}</div>
+
+        {count > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              className="absolute start-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink-700 shadow-card opacity-0 ring-1 ring-ink-100 transition focus-visible:opacity-100 group-hover:opacity-100 sm:grid"
+              aria-label="Previous"
+            >
+              <ChevronLeft className="flip-rtl h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              className="absolute end-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink-700 shadow-card opacity-0 ring-1 ring-ink-100 transition focus-visible:opacity-100 group-hover:opacity-100 sm:grid"
+              aria-label="Next"
+            >
+              <ChevronRight className="flip-rtl h-5 w-5" />
+            </button>
+            {/* Position dots (phones: shows there is more to swipe) */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5 sm:hidden" aria-hidden>
+              {images.map((src, i) => (
+                <span key={src + i} className={cn('h-1.5 rounded-full transition-all', i === active ? 'w-4 bg-ink-700' : 'w-1.5 bg-ink-300')} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ProductSkeleton() {
   return (
     <div className="container py-8">
       <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
-        <div className="skeleton aspect-[4/5] rounded-3xl lg:col-span-7" />
+        <div className="lg:col-span-7">
+          <div className="skeleton aspect-[4/5] max-h-[70svh] w-full rounded-3xl lg:max-h-[80vh]" />
+        </div>
         <div className="space-y-4 lg:col-span-5">
           <div className="skeleton h-10 w-32 rounded-full" />
           <div className="skeleton h-10 w-full" />
