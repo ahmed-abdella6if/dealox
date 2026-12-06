@@ -475,6 +475,14 @@ const BANNER_RE = /navigation|\/default\/dw[0-9a-f]+\//i;
  */
 export function dropUnrelatedImages(urls: string[]): string[] {
   urls = urls.filter((u, i) => i === 0 || !BANNER_RE.test(u));
+  // Amazon: file names are random, but gallery photos share the main photo's size
+  // marker (._AC_UF894,1000_QL80_.) while "also bought" items and promo banners don't.
+  const amz = /(media-amazon|images-amazon|ssl-images-amazon)\.com/i;
+  const sizeTok = (u: string) => (u.split("?")[0].match(/\._[^/]*_\.(?:jpe?g|png|webp|gif)$/i)?.[0] ?? "").toLowerCase();
+  if (urls.length && amz.test(urls[0]) && sizeTok(urls[0])) {
+    const t = sizeTok(urls[0]);
+    return urls.filter((u, i) => i === 0 || (amz.test(u) && sizeTok(u) === t));
+  }
   if (urls.length < 3) return urls;
   const anchor = imageKey(urls[0]);
   const keep = urls.filter((u) => relatedImage(anchor, imageKey(u)));
