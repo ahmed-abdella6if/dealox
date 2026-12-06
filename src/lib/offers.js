@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from './supabase';
 
-const OFFER_FIELDS = 'id, name_en, name_ar, buy_qty, get_qty, get_discount_percent, applies_to, product_ids, category_ids, include_affiliate, priority, starts_at, ends_at, created_at';
+const OFFER_FIELDS = 'id, name_en, name_ar, buy_qty, get_qty, get_discount_percent, applies_to, product_ids, category_ids, brand_ids, include_affiliate, priority, starts_at, ends_at, created_at';
 
 /** Live offers only (RLS hides inactive / scheduled / ended ones from visitors). */
 export async function fetchLiveOffers() {
@@ -28,13 +28,15 @@ export function offerForProduct(offers, product) {
   const own = !!product.is_own_product;
   const catId = product.category_id ?? product.category?.id ?? null;
   const parentId = product.category?.parent_id ?? null;
+  const brandId = product.brand_id ?? product.brand?.id ?? null;
   return (
     offers.find(
       (o) =>
         (own || o.include_affiliate) &&
         (o.applies_to === 'all' ||
         (o.applies_to === 'products' && o.product_ids?.includes(product.id)) ||
-        (o.applies_to === 'categories' && catId && (o.category_ids?.includes(catId) || (parentId && o.category_ids?.includes(parentId))))),
+        (o.applies_to === 'categories' && catId && (o.category_ids?.includes(catId) || (parentId && o.category_ids?.includes(parentId)))) ||
+        (o.applies_to === 'brands' && brandId && o.brand_ids?.includes(brandId))),
     ) || null
   );
 }

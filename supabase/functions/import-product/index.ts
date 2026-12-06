@@ -377,6 +377,8 @@ function merge(results: { id: string; data: ExtractedProduct }[]) {
       out.name = parts.join(" - ").trim();
     }
   }
+  if (out.name) out.name = cleanProductName(out.name);
+  if (out.description && isBoilerplateDescription(out.description)) out.description = null;
   if (out.description && out.description.length > 5000) out.description = out.description.slice(0, 5000);
 
   const price = resolvePrice(results, out.currency);
@@ -390,6 +392,23 @@ function merge(results: { id: string; data: ExtractedProduct }[]) {
     sale_price: price.original_price ? price.current_price : null,
   };
   return { product, fieldSources };
+}
+
+// Store page-title junk around the product name, e.g.
+// "HOOVER Washer …: Buy Online at Best Price in Egypt - Souq is now Amazon.eg".
+export function cleanProductName(name: string): string {
+  let n = name.replace(/\s+/g, " ").trim();
+  n = n.replace(/\s*[:|–—-]\s*buy online at (the )?best price(s)? in [a-z ]+?(\s*[-|–—].*)?$/i, "");
+  n = n.replace(/\s*[-|–—:]\s*(souq is now )?amazon\.(eg|com|ae|sa|co\.uk|de)\s*$/i, "");
+  n = n.replace(/\s*[|–—-]\s*noon( egypt)?\s*$/i, "");
+  n = n.replace(/^amazon\.(eg|com|ae|sa)\s*[:|–—-]\s*/i, "");
+  return n.trim() || name.trim();
+}
+
+// Marketplace SEO text that says nothing about the product.
+export function isBoilerplateDescription(d: string): boolean {
+  return /^buy .{3,400} online (on|at) (amazon|noon)\.[a-z.]+ at (the )?best price/i.test(d.trim()) ||
+    /✓\s*(fast and )?free shipping/i.test(d) && d.length < 600;
 }
 
 // Same image in different sizes (e.g. ?w=200 vs ?w=1200, http vs https, or a

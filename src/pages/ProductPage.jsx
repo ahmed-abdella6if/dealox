@@ -232,7 +232,15 @@ export default function ProductPage() {
               ) : (
                 <span className="eyebrow">{p.is_own_product ? t('cart.soldByDealox') : t('common.independent')}</span>
               )}
-              <h1 className="mt-4 font-display text-[1.75rem] leading-tight text-ink-800 sm:text-4xl">{name}</h1>
+              <h1
+                className={cn(
+                  'mt-4 break-words font-display leading-tight text-ink-800 [overflow-wrap:anywhere]',
+                  // Long marketplace names (TVs, appliances…) get a smaller title so they don't fill a phone screen.
+                  name.length > 90 ? 'text-xl sm:text-2xl' : name.length > 50 ? 'text-2xl sm:text-3xl' : 'text-[1.75rem] sm:text-4xl',
+                )}
+              >
+                {name}
+              </h1>
 
               {expired && (
                 <div className="mt-5 flex gap-3 rounded-2xl border border-gold-200 bg-gold-50 p-4 text-sm">

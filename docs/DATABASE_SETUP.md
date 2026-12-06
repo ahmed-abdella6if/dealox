@@ -3,7 +3,7 @@
 All SQL lives in `supabase/migrations/`. Every file is plain PostgreSQL that runs
 as-is in the **Supabase SQL Editor**, and every file is safe to re-run.
 
-> The project `ddvhhnrjdqqelnznsuon` has **already been set up** with all nineteen files.
+> The project `ddvhhnrjdqqelnznsuon` has **already been set up** with all twenty files.
 > Follow this guide for a new environment (staging, a fresh project, a teammate's copy).
 
 ## Execution order
@@ -29,6 +29,7 @@ as-is in the **Supabase SQL Editor**, and every file is safe to re-run.
 | 17 | `20261118000017_offers_buy_x_get_y.sql` | **Offers** (Buy X Get Y): `offers` table (admin-managed, live ones public), `offer_discounts()` / `quote_cart()` (server-side discount calculation), `place_order()` now stores `orders.discount_total` + `orders.offers` and per-item `order_items.discount_amount` / `offer_id`; `admin_offer_stats()` |
 | 18 | `20261118000018_offers_affiliate_labels.sql` | `offers.include_affiliate`: an offer can also be shown (as a label only) on affiliate products |
 | 19 | `20261121000019_order_item_variants.sql` | Color & size on orders: `order_items.color_name_en/ar` + `size_label`; `place_order()` requires a valid color / available size when the product has them (stock, limits and offers still per product); `return_lookup()` shows them |
+| 20 | `20261206000020_offers_by_brand.sql` | Offers can apply to **whole brands** (`offers.brand_ids`, `applies_to = 'brands'`, `live_offer_for()`); one-off cleanup of marketplace page titles / SEO descriptions in product names and descriptions (EN + AR) |
 
 Files 2–9 depend on file 1; 3, 4, 7, 8, 9 depend on 2 (`is_admin()`, triggers). Run them in numeric order.
 

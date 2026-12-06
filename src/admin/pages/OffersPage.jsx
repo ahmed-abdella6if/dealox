@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Gift, Loader2, Pencil, PlusCircle, Search, Trash2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
-import { deleteOffer, listCategoriesAdmin, listOfferProductsMini, listOffersAdmin, offerStats, saveOffer } from '../api';
+import { deleteOffer, listBrandsAdmin, listCategoriesAdmin, listOfferProductsMini, listOffersAdmin, offerStats, saveOffer } from '../api';
 import { ConfirmDialog, Field, Modal, PageHeader, Toggle } from '../components/ui';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useToast } from '../../components/ui/Toast';
@@ -21,6 +21,7 @@ const EMPTY = {
   applies_to: 'all',
   product_ids: [],
   category_ids: [],
+  brand_ids: [],
   include_affiliate: false,
   is_active: true,
   starts_at: '',
@@ -56,6 +57,7 @@ function OfferForm({ open, offer, onClose, onSaved }) {
     enabled: open,
   });
   const categories = useQuery({ queryKey: ['admin-categories'], queryFn: listCategoriesAdmin, enabled: open });
+  const brands = useQuery({ queryKey: ['admin-brands'], queryFn: listBrandsAdmin, enabled: open });
 
   useEffect(() => {
     if (!open) return;
@@ -66,6 +68,7 @@ function OfferForm({ open, offer, onClose, onSaved }) {
             ...offer,
             name_en: offer.name_en || '',
             name_ar: offer.name_ar || '',
+            brand_ids: offer.brand_ids || [],
             reward: offer.get_discount_percent >= 100 ? 'free' : 'percent',
             get_discount_percent: offer.get_discount_percent >= 100 ? 50 : offer.get_discount_percent,
             starts_at: toLocalInput(offer.starts_at),
@@ -97,6 +100,7 @@ function OfferForm({ open, offer, onClose, onSaved }) {
     if (form.reward === 'percent' && !(Number(form.get_discount_percent) >= 1 && Number(form.get_discount_percent) <= 99)) e.pct = t('admin.offers.pctRange');
     if (form.applies_to === 'products' && form.product_ids.length === 0) e.scope = t('admin.offers.pickProducts');
     if (form.applies_to === 'categories' && form.category_ids.length === 0) e.scope = t('admin.offers.pickCategories');
+    if (form.applies_to === 'brands' && form.brand_ids.length === 0) e.scope = t('admin.offers.pickBrands');
     if (form.starts_at && form.ends_at && new Date(form.ends_at) <= new Date(form.starts_at)) e.ends_at = t('admin.offers.endsAfter');
     setErrors(e);
     if (Object.keys(e).length) return;
@@ -112,6 +116,7 @@ function OfferForm({ open, offer, onClose, onSaved }) {
         applies_to: form.applies_to,
         product_ids: form.applies_to === 'products' ? form.product_ids : [],
         category_ids: form.applies_to === 'categories' ? form.category_ids : [],
+        brand_ids: form.applies_to === 'brands' ? form.brand_ids : [],
         include_affiliate: !!form.include_affiliate,
         is_active: form.is_active,
         starts_at: fromLocalInput(form.starts_at),
@@ -186,8 +191,8 @@ function OfferForm({ open, offer, onClose, onSaved }) {
 
         <fieldset>
           <legend className="label">{t('admin.offers.appliesTo')}</legend>
-          <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
-            {['all', 'products', 'categories'].map((k) => (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup">
+            {['all', 'brands', 'categories', 'products'].map((k) => (
               <button
                 key={k}
                 type="button"
@@ -241,6 +246,23 @@ function OfferForm({ open, offer, onClose, onSaved }) {
             </ul>
           )}
           {form.applies_to === 'categories' && <p className="mt-1.5 text-xs text-ink-400">{t('admin.offers.categoriesHint')}</p>}
+
+          {form.applies_to === 'brands' && (
+            <>
+              <ul className="mt-3 max-h-64 divide-y divide-ink-50 overflow-y-auto rounded-2xl ring-1 ring-ink-100">
+                {(brands.data ?? []).map((b) => (
+                  <li key={b.id}>
+                    <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-cream-100">
+                      <input type="checkbox" className="h-4 w-4 accent-ink-700" checked={form.brand_ids.includes(b.id)} onChange={() => toggleIn('brand_ids', b.id)} />
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink-800">{pick(b, 'name')}</span>
+                      <span className="shrink-0 text-xs text-ink-400">{t('admin.offers.nProductsShort', { n: b.product_count ?? 0 })}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-xs text-ink-400">{t('admin.offers.brandsHint')}</p>
+            </>
+          )}
           {form.applies_to === 'all' && <p className="mt-1.5 text-xs text-ink-400">{form.include_affiliate ? t('admin.offers.allHintAffiliate') : t('admin.offers.allHint')}</p>}
         </fieldset>
 
@@ -280,6 +302,8 @@ export default function OffersPage() {
   const [busy, setBusy] = useState(false);
   const refresh = () => ['admin-offers', 'offers', 'admin-offer-stats'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   const catName = useMemo(() => new Map((cats.data ?? []).map((c) => [c.id, pick(c, 'name')])), [cats.data, pick]);
+  const brandsList = useQuery({ queryKey: ['admin-brands'], queryFn: listBrandsAdmin });
+  const brandName = useMemo(() => new Map((brandsList.data ?? []).map((b) => [b.id, pick(b, 'name')])), [brandsList.data, pick]);
 
   const doDelete = async () => {
     setBusy(true);
@@ -300,7 +324,9 @@ export default function OffersPage() {
       ? t('admin.offers.scope.all')
       : o.applies_to === 'products'
         ? t('admin.offers.nProducts', { n: o.product_ids.length })
-        : o.category_ids.map((id) => catName.get(id) || '—').join(', ');
+        : o.applies_to === 'brands'
+          ? (o.brand_ids || []).map((id) => brandName.get(id) || '—').join(', ')
+          : o.category_ids.map((id) => catName.get(id) || '—').join(', ');
 
   const list = offers.data ?? [];
 
