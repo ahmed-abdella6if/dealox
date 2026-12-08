@@ -11,6 +11,7 @@ import BrandsAdminPage from './pages/BrandsAdminPage';
 import CategoriesAdminPage from './pages/CategoriesAdminPage';
 import PromotionsPage from './pages/PromotionsPage';
 import OffersPage from './pages/OffersPage';
+import SiteSettingsPage from './pages/SiteSettingsPage';
 import SubscribersPage from './pages/SubscribersPage';
 import OrdersPage from './pages/OrdersPage';
 import OrderDetailPage from './pages/OrderDetailPage';
@@ -58,6 +59,7 @@ export default function AdminApp() {
           <Route path="categories" element={<CategoriesAdminPage />} />
           <Route path="promotions" element={<PromotionsPage />} />
           <Route path="offers" element={<OffersPage />} />
+          <Route path="settings" element={<SiteSettingsPage />} />
           <Route path="subscribers" element={<SubscribersPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/:id" element={<OrderDetailPage />} />

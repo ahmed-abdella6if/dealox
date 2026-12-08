@@ -151,6 +151,10 @@ The policy lives at `/returns-policy` (EN/AR, in `src/content/legal.js`). It cov
 
 **Admin → Returns:** search by request/order number, name or phone; filter by status; see cards for pending, approved and refunded amounts, plus a sidebar badge. The request page shows the items, reason, photos and order. The admin sets the status, **refund amount, refund method** (cash, bank transfer, InstaPay, mobile wallet, other), refund reference and an internal note. **Refunded** requires an amount and a method, and the total refunded for an order can never exceed the order total. Stock is not changed automatically; adjust it in the product editor once a returned item is sellable again.
 
+## Site settings
+
+**Admin → Site settings** changes the home page slogan ("ALL YEAR. ALL BRANDS. ALL BIGGEST DISCOUNTS.") in English and Arabic. Leave a language empty, or click **Use default text**, to go back to the built-in text. Stored in `public.site_settings` (anyone can read, only admins can change).
+
 ## Offers: Buy X Get Y
 
 **Admin → Offers** creates deals such as *Buy 1 Get 1 Free* or *Buy 2 Get 2*, for products sold by dealox only:
