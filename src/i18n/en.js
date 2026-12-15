@@ -760,6 +760,11 @@ const en = {
       manualText: 'The URL and brand are kept. Upload your own images and add the price, sizes and description.',
     },
     brands: {
+      affiliateCode: 'Affiliate code',
+      affiliateHint: 'Added automatically to every product link that goes to this brand’s website domains. Enter it as name=value (Amazon: your Tracking ID is enough), or a full tracking link containing {url}.',
+      affiliateExample: 'Example link:',
+      affiliateInvalid: 'Enter it as name=value (for example tag=dealoxeg-21), or an https link containing {url}.',
+      affiliateNeedsDomain: 'Add the brand’s website or domain first, so links can be matched.',
       title: 'Brands',
       sub: 'Brands appear on their own public page with all their deals',
       add: 'Add brand',

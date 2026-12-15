@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { hostOf, isValidUrl, slugify } from '../../lib/utils';
+import { applyAffiliateCode, normalizeAffiliateCode } from '../../lib/affiliate';
 import { saveBrand } from '../api';
 import { Field, ImageField, Modal, TagInput, Toggle } from './ui';
 import { useToast } from '../../components/ui/Toast';
@@ -16,6 +17,7 @@ const EMPTY = {
   cover_image_url: '',
   website_url: '',
   domains: [],
+  affiliate_code: '',
   is_active: true,
   is_featured: false,
   sort_order: 0,
@@ -38,18 +40,22 @@ export default function BrandForm({ open, brand, initial, onClose, onSaved }) {
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v && v.target ? v.target.value : v }));
 
+  const domainList = () => [...new Set([...(form.domains || []), ...(form.website_url ? [hostOf(form.website_url)] : [])].map((d) => String(d || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\d?\./, '').replace(/\/.*$/, '')).filter(Boolean))];
+  const affiliateCode = normalizeAffiliateCode(form.affiliate_code, domainList());
+
   const submit = async (e) => {
     e?.preventDefault();
     const errs = {};
     if (!form.name_en.trim()) errs.name_en = true;
     if (form.website_url && !isValidUrl(form.website_url)) errs.website_url = t('admin.common.invalidUrl');
     if (form.slug && slugify(form.slug) !== form.slug) errs.slug = 'a-z, 0-9 and dashes only';
+    if (affiliateCode === null) errs.affiliate_code = t('admin.brands.affiliateInvalid');
+    else if (affiliateCode && !domainList().length) errs.affiliate_code = t('admin.brands.affiliateNeedsDomain');
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
     setBusy(true);
     try {
-      const domains = [...new Set([...(form.domains || []), ...(form.website_url ? [hostOf(form.website_url)] : [])].map((d) => d.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\d?\./, '').replace(/\/.*$/, '')).filter(Boolean))];
       const saved = await saveBrand({
         ...(brand?.id ? { id: brand.id } : {}),
         name_en: form.name_en.trim(),
@@ -60,7 +66,8 @@ export default function BrandForm({ open, brand, initial, onClose, onSaved }) {
         logo_url: form.logo_url || null,
         cover_image_url: form.cover_image_url || null,
         website_url: form.website_url.trim() || null,
-        domains,
+        domains: domainList(),
+        affiliate_code: affiliateCode || null,
         is_active: form.is_active,
         is_featured: form.is_featured,
         sort_order: Number(form.sort_order) || 0,
@@ -107,6 +114,14 @@ export default function BrandForm({ open, brand, initial, onClose, onSaved }) {
         </Field>
         <Field label={t('admin.brands.domains')} hint={t('admin.brands.domainsHint')} className="sm:col-span-2">
           <TagInput value={form.domains || []} onChange={set('domains')} placeholder="brand.com" />
+        </Field>
+        <Field label={t('admin.brands.affiliateCode')} hint={t('admin.brands.affiliateHint')} error={errors.affiliate_code} className="sm:col-span-2">
+          <input className={`input ${errors.affiliate_code ? 'input-error' : ''}`} value={form.affiliate_code || ''} onChange={set('affiliate_code')} placeholder="tag=dealoxeg-21" dir="ltr" maxLength={500} autoComplete="off" spellCheck={false} />
+          {affiliateCode && domainList().length > 0 && (
+            <p className="mt-1.5 break-all text-xs text-ink-500">
+              {t('admin.brands.affiliateExample')} <span dir="ltr" className="font-medium text-ink-700">{applyAffiliateCode(`https://${domainList()[0]}/product`, affiliateCode)}</span>
+            </p>
+          )}
         </Field>
         <Field label={t('admin.common.descEn')}>
           <textarea className="input min-h-[90px]" value={form.description_en || ''} onChange={set('description_en')} dir="ltr" />

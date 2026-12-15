@@ -123,6 +123,7 @@ export default function BrandsAdminPage() {
                     {b.is_featured && <Star className="h-3.5 w-3.5 fill-gold-400 text-gold-400" />}
                   </p>
                   <p className="text-xs text-ink-400">{b.name_ar && b.name_en !== pick(b, 'name') ? b.name_en : b.name_ar}</p>
+                  {b.affiliate_code && <p className="mt-1 truncate text-xs font-medium text-emerald-700" dir="ltr" title={b.affiliate_code}>{b.affiliate_code}</p>}
                   {b.website_url && (
                     <a href={b.website_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-gold-700 hover:underline" dir="ltr">
                       {hostOf(b.website_url)} <ExternalLink className="h-3 w-3" />

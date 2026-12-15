@@ -1,5 +1,6 @@
 // Public data access. Every query hits the real Supabase database; RLS decides
 // what visitors can read. Listings use the live_products view (see migration 08).
+import { affiliateShopUrl } from './affiliate';
 import { supabase } from './supabase';
 
 export const BRAND_MINI = 'id, slug, name_en, name_ar, logo_url';
@@ -88,8 +89,15 @@ export async function fetchDeals({
   return { items: data ?? [], count: count ?? 0, page, pageSize };
 }
 
+/** Brands with an affiliate code. Never throws: without it, links simply stay plain. */
+async function fetchAffiliateBrands() {
+  const { data } = await supabase.from('brands').select('domains, affiliate_code').not('affiliate_code', 'is', null);
+  return data ?? [];
+}
+
 export async function fetchProductBySlug(slug) {
-  const { data, error } = await supabase
+  // Codes load together with the product, so the shop button never shows an untagged link first.
+  const [{ data, error }, affiliateBrands] = await Promise.all([supabase
     .from('products')
     .select(
       `*, brand:brands(id, slug, name_en, name_ar, logo_url, website_url, description_en, description_ar),
@@ -99,13 +107,14 @@ export async function fetchProductBySlug(slug) {
        colors:product_colors(id, name_en, name_ar, hex, image_url, sort_order)`,
     )
     .eq('slug', slug)
-    .maybeSingle();
+    .maybeSingle(), fetchAffiliateBrands()]);
   throwIf(error);
   if (!data) return null;
   const bySort = (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0);
   data.images = (data.images || []).sort(bySort);
   data.sizes = (data.sizes || []).sort(bySort);
   data.colors = (data.colors || []).sort(bySort);
+  data.shop_url = affiliateShopUrl(data, affiliateBrands);
   return data;
 }
 

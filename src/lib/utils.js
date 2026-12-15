@@ -16,7 +16,7 @@ export function isValidUrl(value) {
   if (!value) return false;
   try {
     const u = new URL(value);
-    return u.protocol === 'http:' || u.protocol === 'https:';
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.includes('.');
   } catch {
     return false;
   }
@@ -53,7 +53,8 @@ export function calcDiscount(original, discounted) {
 
 /** Customer redirect target: affiliate → destination → source. */
 export function shopUrlOf(p) {
-  return p?.affiliate_url || p?.product_destination_url || p?.product_source_url || null;
+  // shop_url already carries the store's affiliate code (see fetchProductBySlug).
+  return p?.shop_url || p?.affiliate_url || p?.product_destination_url || p?.product_source_url || null;
 }
 
 export function debounce(fn, ms = 300) {

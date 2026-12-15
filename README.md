@@ -155,6 +155,10 @@ The policy lives at `/returns-policy` (EN/AR, in `src/content/legal.js`). It cov
 
 **Admin → Site settings** changes the home page slogan ("ALL YEAR. ALL BRANDS. ALL BIGGEST DISCOUNTS.") in English and Arabic. Leave a language empty, or click **Use default text**, to go back to the built-in text. Stored in `public.site_settings` (anyone can read, only admins can change).
 
+## Affiliate codes per brand
+
+**Admin → Brands → Affiliate code** is added automatically to every product link that goes to that brand's domains, so an amazon.eg product gets Amazon's tag even if its brand is Samsung. Use link parameters (`tag=dealoxeg-21`) or a tracking link containing `{url}`. A product's own **Affiliate URL** always wins. The code is applied when the product page loads (`src/lib/affiliate.js`), so changing it updates all products at once.
+
 ## Offers: Buy X Get Y
 
 **Admin → Offers** creates deals such as *Buy 1 Get 1 Free* or *Buy 2 Get 2*, for products sold by dealox only:
